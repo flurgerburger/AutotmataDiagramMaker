@@ -1,0 +1,17 @@
+{
+  "name": "AutomataViz — Automata Simulator",
+  "short_name": "AutomataViz",
+  "description": "Formal Languages & Automata Simulator for DFA, NFA, PDA, TM, CFG, and RG.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230f172a'/><circle cx='50' cy='50' r='36' fill='none' stroke='%233b82f6' stroke-width='8'/><circle cx='50' cy='50' r='24' fill='none' stroke='%233b82f6' stroke-width='4'/><path d='M28 50 L48 50 M45 42 L55 50 L45 58' stroke='%2322c55e' stroke-width='5' fill='none'/></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

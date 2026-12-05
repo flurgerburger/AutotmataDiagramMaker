@@ -37,11 +37,11 @@ export default function Navbar({
   ];
 
   return (
-    <header className="flex items-center justify-between px-4 py-2 bg-slate-900 border-b border-slate-800 select-none z-30">
-      {/* Brand & Logo */}
-      <div className="flex items-center space-x-3">
+    <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 px-3 md:px-4 py-2 bg-slate-900 border-b border-slate-800 select-none z-30 shrink-0">
+      {/* Top Row on Mobile / Left on Desktop: Brand + Mobile Utility Actions */}
+      <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 via-indigo-600 to-cyan-400 flex items-center justify-center shadow-md">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 via-indigo-600 to-cyan-400 flex items-center justify-center shadow-md shrink-0">
             <span className="text-white font-mono font-black text-sm">AV</span>
           </div>
           <div>
@@ -56,10 +56,28 @@ export default function Navbar({
             </p>
           </div>
         </div>
+
+        {/* Mobile Utility Actions */}
+        <div className="flex md:hidden items-center space-x-1.5">
+          <button
+            onClick={onOpenAbout}
+            title="About & Guide"
+            className="p-2 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 transition"
+          >
+            <Info className="w-4 h-4" />
+          </button>
+          <button
+            onClick={onToggleTheme}
+            title={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
+            className="p-2 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 transition"
+          >
+            {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-blue-300" />}
+          </button>
+        </div>
       </div>
 
-      {/* Mode Selector Tabs */}
-      <nav className="flex items-center bg-slate-950/80 p-1 rounded-xl border border-slate-800 shadow-inner">
+      {/* Mode Selector Tabs (horizontally scrollable on small phones) */}
+      <nav className="flex items-center overflow-x-auto no-scrollbar bg-slate-950/80 p-1 rounded-xl border border-slate-800 shadow-inner">
         {tabs.map(tab => {
           const isActive = currentModel === tab.id;
           return (
@@ -67,7 +85,7 @@ export default function Navbar({
               key={tab.id}
               onClick={() => onSelectModel(tab.id)}
               title={tab.desc}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`flex items-center justify-center space-x-1.5 flex-1 md:flex-initial shrink-0 px-2.5 md:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 isActive
                   ? 'bg-blue-600 text-white shadow-md'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
@@ -82,8 +100,8 @@ export default function Navbar({
         })}
       </nav>
 
-      {/* Utility Actions */}
-      <div className="flex items-center space-x-2">
+      {/* Desktop Utility Actions */}
+      <div className="hidden md:flex items-center space-x-2">
         <button
           onClick={onOpenAbout}
           title="About & Guide"

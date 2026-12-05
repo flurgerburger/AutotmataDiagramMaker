@@ -223,10 +223,10 @@ export default function CodeEditor({
   const chips = getChips(modelType);
 
   return (
-    <div className="flex flex-col h-full bg-slate-900 border-r border-slate-800 select-none">
+    <div className="flex flex-col h-full bg-slate-900 border-r border-slate-800 select-none overflow-y-auto md:overflow-hidden">
 
       {/* ── Header ── */}
-      <div className="flex items-center justify-between px-3 py-2 bg-slate-800/80 border-b border-slate-700/80 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 px-3 py-2 bg-slate-800/80 border-b border-slate-700/80 shrink-0">
         <div className="flex items-center space-x-2">
           <FileCode className="w-4 h-4 text-blue-400" />
           <span className="text-xs font-semibold text-slate-200 uppercase tracking-wider">
@@ -241,7 +241,7 @@ export default function CodeEditor({
               const found = presets.find(p => p.id === e.target.value);
               if (found) onSelectPreset(found);
             }}
-            className="max-w-[210px] bg-slate-900 text-[11px] text-slate-300 border border-slate-700 rounded-md px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+            className="max-w-[165px] sm:max-w-[210px] bg-slate-900 text-[11px] text-slate-300 border border-slate-700 rounded-md px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
           >
             {groupedPresets.map(grp =>
               grp.category ? (

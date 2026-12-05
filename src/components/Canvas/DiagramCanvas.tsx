@@ -96,6 +96,28 @@ export default function DiagramCanvas({
     }
   }, [isDark]);
 
+  // Resize & fit Cytoscape when container visibility/dimensions change (e.g. mobile tab switch or rotation)
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let wasHidden = el.clientWidth === 0 || el.clientHeight === 0;
+    const observer = new ResizeObserver(() => {
+      if (!cyRef.current) return;
+      if (el.clientWidth > 0 && el.clientHeight > 0) {
+        cyRef.current.resize();
+        if (wasHidden) {
+          cyRef.current.fit(undefined, 36);
+          setZoomLevel(Math.round(cyRef.current.zoom() * 100));
+          wasHidden = false;
+        }
+      } else {
+        wasHidden = true;
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   // Highlight active states and active edge during simulation
   useEffect(() => {
     if (!cyRef.current) return;

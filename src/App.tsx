@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { Code2, Workflow } from 'lucide-react';
 import { FormalModelType, Preset, GraphPayload, SimulationStep } from './types';
 
 // Feature parsers and simulators
@@ -105,6 +106,7 @@ export default function App() {
   const [isDark, setIsDark] = useState<boolean>(true);
   const [isCheatSheetOpen, setIsCheatSheetOpen] = useState<boolean>(false);
   const [isAboutOpen, setIsAboutOpen] = useState<boolean>(false);
+  const [mobileTab, setMobileTab] = useState<'editor' | 'diagram'>('editor');
 
   // Per-model code state initialized with presets
   const [codes, setCodes] = useState<Record<FormalModelType, string>>({
@@ -385,8 +387,59 @@ export default function App() {
 
   // ── Render ──
 
+  const editorElement = (
+    <CodeEditor
+      code={currentCode}
+      onChange={handleCodeChange}
+      errors={parsedModel.data.errors}
+      presets={currentPresets}
+      currentPresetId={selectedPresetIds[currentModel]}
+      onSelectPreset={handleSelectPreset}
+      onOpenCheatSheet={() => setIsCheatSheetOpen(true)}
+      modelType={currentModel}
+      isRightLinear={currentModel === 'rg' ? (parsedModel.data as any).grammarType === 'right-linear' : undefined}
+      onConvertToAutomaton={currentModel === 'rg' ? handleConvertToAutomaton : undefined}
+      expression={currentExpression}
+      onExpressionChange={handleExpressionChange}
+      isCompiling={isCompiling[currentModel]}
+      expressionError={expressionErrors[currentModel]}
+      expressionInfo={expressionInfos[currentModel]}
+    />
+  );
+
+  const diagramElement = (
+    <div className="flex flex-col h-full w-full overflow-hidden">
+      {/* Diagram Canvas */}
+      <div className="flex-1 relative overflow-hidden min-h-0">
+        <DiagramCanvas
+          graph={canvasGraph}
+          activeStates={activeStep?.activeStates || []}
+          lastTraversedEdgeId={activeStep?.lastTraversedEdgeId}
+          isDark={isDark}
+          modelType={currentModel}
+        />
+      </div>
+
+      {/* Step-by-Step Simulator Bar */}
+      <SimulatorBar
+        inputString={currentInput}
+        onInputChange={handleInputChange}
+        steps={simulationSteps}
+        currentStepIndex={safeStepIndex}
+        onStepChange={setStepIndex}
+        modelType={currentModel}
+        pdaAcceptanceMode={pdaAcceptanceMode}
+        onTogglePdaAcceptanceMode={setPdaAcceptanceMode}
+        cfgViewMode={cfgViewMode}
+        onToggleCfgViewMode={setCfgViewMode}
+        cfgDerivationSteps={cfgDerivationSteps}
+        sampleInputs={sampleInputs}
+      />
+    </div>
+  );
+
   return (
-    <div className={`h-screen w-screen flex flex-col ${isDark ? 'dark bg-slate-900 text-slate-100' : 'bg-slate-100 text-slate-900'} overflow-hidden select-none`}>
+    <div className={`h-dvh w-screen flex flex-col ${isDark ? 'dark bg-slate-900 text-slate-100' : 'bg-slate-100 text-slate-900'} overflow-hidden select-none`}>
       {/* Top Navbar */}
       <Navbar
         currentModel={currentModel}
@@ -415,60 +468,52 @@ export default function App() {
         </div>
       )}
 
-      {/* Main Workspace SplitPane */}
-      <main className="flex-1 w-full h-full overflow-hidden">
-        <SplitPane
-          defaultLeftWidth={38}
-          left={
-            <CodeEditor
-              code={currentCode}
-              onChange={handleCodeChange}
-              errors={parsedModel.data.errors}
-              presets={currentPresets}
-              currentPresetId={selectedPresetIds[currentModel]}
-              onSelectPreset={handleSelectPreset}
-              onOpenCheatSheet={() => setIsCheatSheetOpen(true)}
-              modelType={currentModel}
-              isRightLinear={currentModel === 'rg' ? (parsedModel.data as any).grammarType === 'right-linear' : undefined}
-              onConvertToAutomaton={currentModel === 'rg' ? handleConvertToAutomaton : undefined}
-              expression={currentExpression}
-              onExpressionChange={handleExpressionChange}
-              isCompiling={isCompiling[currentModel]}
-              expressionError={expressionErrors[currentModel]}
-              expressionInfo={expressionInfos[currentModel]}
-            />
-          }
-          right={
-            <div className="flex flex-col h-full w-full overflow-hidden">
-              {/* Diagram Canvas */}
-              <div className="flex-1 relative overflow-hidden">
-                <DiagramCanvas
-                  graph={canvasGraph}
-                  activeStates={activeStep?.activeStates || []}
-                  lastTraversedEdgeId={activeStep?.lastTraversedEdgeId}
-                  isDark={isDark}
-                  modelType={currentModel}
-                />
-              </div>
+      {/* Main Workspace: Desktop SplitPane / Mobile Tabbed View */}
+      <main className="flex-1 w-full h-full overflow-hidden min-h-0">
+        {/* Desktop (>= md) */}
+        <div className="hidden md:flex w-full h-full">
+          <SplitPane
+            defaultLeftWidth={38}
+            left={editorElement}
+            right={diagramElement}
+          />
+        </div>
 
-              {/* Step-by-Step Simulator Bar */}
-              <SimulatorBar
-                inputString={currentInput}
-                onInputChange={handleInputChange}
-                steps={simulationSteps}
-                currentStepIndex={safeStepIndex}
-                onStepChange={setStepIndex}
-                modelType={currentModel}
-                pdaAcceptanceMode={pdaAcceptanceMode}
-                onTogglePdaAcceptanceMode={setPdaAcceptanceMode}
-                cfgViewMode={cfgViewMode}
-                onToggleCfgViewMode={setCfgViewMode}
-                cfgDerivationSteps={cfgDerivationSteps}
-                sampleInputs={sampleInputs}
-              />
-            </div>
-          }
-        />
+        {/* Mobile (< md) */}
+        <div className="flex md:hidden flex-col w-full h-full overflow-hidden">
+          <div className={`flex-1 w-full overflow-hidden min-h-0 ${mobileTab === 'editor' ? 'flex flex-col' : 'hidden'}`}>
+            {editorElement}
+          </div>
+          <div className={`flex-1 w-full overflow-hidden min-h-0 ${mobileTab === 'diagram' ? 'flex flex-col' : 'hidden'}`}>
+            {diagramElement}
+          </div>
+
+          {/* Mobile Bottom Switcher */}
+          <nav className="shrink-0 flex items-center bg-slate-950 border-t border-slate-800 px-2 py-1.5 gap-2 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+            <button
+              onClick={() => setMobileTab('editor')}
+              className={`flex-1 flex items-center justify-center space-x-2 py-2 rounded-lg text-xs font-semibold transition ${
+                mobileTab === 'editor'
+                  ? 'bg-blue-600 text-white shadow'
+                  : 'text-slate-400 hover:text-slate-200 bg-slate-900'
+              }`}
+            >
+              <Code2 className="w-4 h-4" />
+              <span>Editor & Templates</span>
+            </button>
+            <button
+              onClick={() => setMobileTab('diagram')}
+              className={`flex-1 flex items-center justify-center space-x-2 py-2 rounded-lg text-xs font-semibold transition ${
+                mobileTab === 'diagram'
+                  ? 'bg-blue-600 text-white shadow'
+                  : 'text-slate-400 hover:text-slate-200 bg-slate-900'
+              }`}
+            >
+              <Workflow className="w-4 h-4" />
+              <span>Diagram & Sim</span>
+            </button>
+          </nav>
+        </div>
       </main>
 
       {/* Syntax Cheat Sheet Modal */}

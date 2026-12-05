@@ -125,11 +125,11 @@ export default function SimulatorBar({
   };
 
   return (
-    <div className="flex flex-col bg-slate-900 border-t border-slate-800 p-3 select-none">
+    <div className="flex flex-col bg-slate-900 border-t border-slate-800 p-2.5 sm:p-3 select-none">
       {/* Upper Control Bar: Input String + Playback Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         {/* Left: Input string field */}
-        <div className="flex items-center space-x-2 flex-1 min-w-[280px]">
+        <div className="flex items-center space-x-2 flex-1 min-w-[200px]">
           <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
             Input:
           </span>
@@ -167,7 +167,7 @@ export default function SimulatorBar({
         </div>
 
         {/* Center / Right: Step Controls */}
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {/* Step Back */}
           <button
             onClick={handleStepBackward}

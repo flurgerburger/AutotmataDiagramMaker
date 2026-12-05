@@ -44,3 +44,18 @@
 .active-pulse {
   animation: pulseGlow 1.5s infinite;
 }
+
+/* Mobile utilities */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+html, body, #root {
+  height: 100%;
+  height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
