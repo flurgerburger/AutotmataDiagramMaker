@@ -47,14 +47,14 @@ export function parseRG(code: string): { data: RGData; dependencyGraph: GraphPay
         if (alt.includes(' ')) {
           tokens = alt.split(/\s+/).filter(Boolean);
         } else {
-          if (alt.toLowerCase() === 'eps' || alt === 'ε') {
+          if (alt.toLowerCase() === 'eps' || alt === 'ε' || alt === 'e') {
             tokens = ['ε'];
           } else {
             tokens = alt.split('');
           }
         }
 
-        tokens = tokens.map(t => (t.toLowerCase() === 'eps' || t === 'ε' ? 'ε' : t));
+        tokens = tokens.map(t => (t.toLowerCase() === 'eps' || t === 'ε' || (alt.includes(' ') && t === 'e') ? 'ε' : t));
 
         // Analyze linearity of this production:
         // Rule: A -> a B (Right-Linear)
@@ -111,7 +111,7 @@ export function parseRG(code: string): { data: RGData; dependencyGraph: GraphPay
 
     errors.push({
       line: lineNum,
-      message: `Invalid Regular Grammar syntax: "${lineText.trim()}". Expected: "A -> a B | a | eps"`,
+      message: `Invalid Regular Grammar syntax: "${lineText.trim()}". Expected one production per line, e.g. "S->aaA" or "A->e".`,
       severity: 'error',
       type: 'syntax',
     });

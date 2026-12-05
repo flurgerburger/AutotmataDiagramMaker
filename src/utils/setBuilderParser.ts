@@ -60,9 +60,9 @@ function parseAlphabet(header: string): string[] {
 }
 
 function alphaUnion(alphabet: string[]): string {
-  if (alphabet.length === 0) return '(a|b)';
+  if (alphabet.length === 0) return '(a+b)';
   if (alphabet.length === 1) return alphabet[0];
-  return `(${alphabet.join('|')})`;
+  return `(${alphabet.join('+')})`;
 }
 
 function inferAlphabet(pattern: string, current: string[]): string[] {
@@ -106,7 +106,7 @@ export function parseSetBuilderLocal(raw: string): SetBuilderResult {
     const [, sym1, v, sym2] = mAnBn;
     const ge1 = new RegExp(`${v}\\s*(?:>=|≥)\\s*1`).test(cond) || new RegExp(`${v}\\s*>\\s*0`).test(cond);
     const minN = ge1 ? 1 : 0;
-    const cfgCode = minN === 1 ? `S -> ${sym1} S ${sym2} | ${sym1} ${sym2}` : `S -> ${sym1} S ${sym2} | eps`;
+    const cfgCode = minN === 1 ? `S->${sym1}S${sym2}\nS->${sym1}${sym2}` : `S->${sym1}S${sym2}\nS->e`;
     return {
       isSetBuilder: true,
       kind: 'non_regular',
@@ -147,7 +147,7 @@ export function parseSetBuilderLocal(raw: string): SetBuilderResult {
       title: 'w c w^R (Odd Palindrome)',
       alphabet: ['a', 'b', 'c'],
       supportedModels: ['pda', 'cfg', 'tm'],
-      cfgCode: 'S -> a S a | b S b | c',
+      cfgCode: 'S->aSa\nS->bSb\nS->c',
       pdaPattern: 'w c w^R',
       defaultInput: 'abcba',
       description: 'Marked palindrome language { w c w^R | w ∈ {a,b}* }.',
@@ -157,15 +157,15 @@ export function parseSetBuilderLocal(raw: string): SetBuilderResult {
   // Palindrome w = w^R
   if (/w\s*=\s*w\^?r/i.test(cond) || /palindrome/i.test(cond) || /w\s*w\^?r/i.test(head)) {
     const alphabet = parseAlphabet(head);
-    const prods = [...alphabet.map(a => `${a} S ${a}`), ...alphabet, 'eps'];
+    const prods = [...alphabet.map(a => `S->${a}S${a}`), ...alphabet.map(a => `S->${a}`), 'S->e'];
     return {
       isSetBuilder: true,
       kind: 'non_regular',
       title: 'Palindromes (w = w^R)',
       alphabet,
       supportedModels: ['cfg', 'pda'],
-      cfgCode: `S -> ${prods.join(' | ')}`,
-      pdaPattern: `S -> ${prods.join(' | ')}`,
+      cfgCode: prods.join('\n'),
+      pdaPattern: prods.join('\n'),
       defaultInput: `${alphabet[0]}${alphabet[alphabet.length - 1]}${alphabet[0]}`,
       description: `Palindrome language over {${alphabet.join(', ')}}*.`,
     };
@@ -176,7 +176,7 @@ export function parseSetBuilderLocal(raw: string): SetBuilderResult {
   if (eqMatch) {
     const s1 = eqMatch[1] || eqMatch[3];
     const s2 = eqMatch[2] || eqMatch[4];
-    const cfgCode = `S -> ${s1} S ${s2} S | ${s2} S ${s1} S | eps`;
+    const cfgCode = `S->${s1}S${s2}S\nS->${s2}S${s1}S\nS->e`;
     return {
       isSetBuilder: true,
       kind: 'non_regular',
@@ -294,7 +294,7 @@ export function parseSetBuilderLocal(raw: string): SetBuilderResult {
         defaultInput = alphabet[0].repeat(k);
       } else {
         const parts = Array.from({ length: k + 1 }, (_, i) => (i === 0 ? 'ε' : u.repeat(i)));
-        regex = `(${parts.join('|')})`;
+        regex = `(${parts.join('+')})`;
         defaultInput = alphabet[0].repeat(Math.min(k, 1));
       }
       return {
@@ -358,7 +358,7 @@ function dfaToRightLinearRG(dfa: ReturnType<typeof compileRegexToDFA>, desc: str
   dfa.states.forEach(st => prodGroups.set(stateToVar.get(st)!, []));
 
   if (dfa.acceptStates.includes(dfa.startState)) {
-    prodGroups.get(stateToVar.get(dfa.startState)!)!.push('eps');
+    prodGroups.get(stateToVar.get(dfa.startState)!)!.push('e');
   }
 
   for (const t of dfa.transitions) {
@@ -366,14 +366,16 @@ function dfaToRightLinearRG(dfa: ReturnType<typeof compileRegexToDFA>, desc: str
     const targetVar = stateToVar.get(t.target)!;
     const isTargetAccept = dfa.acceptStates.includes(t.target);
     for (const sym of t.symbol.split(',').map(s => s.trim())) {
-      prodGroups.get(head)!.push(`${sym} ${targetVar}`);
+      prodGroups.get(head)!.push(`${sym}${targetVar}`);
       if (isTargetAccept) prodGroups.get(head)!.push(sym);
     }
   }
 
   for (const [head, bodies] of prodGroups.entries()) {
     const unique = Array.from(new Set(bodies));
-    if (unique.length > 0) lines.push(`${head} -> ${unique.join(' | ')}`);
+    for (const body of unique) {
+      lines.push(`${head}->${body}`);
+    }
   }
   return lines.join('\n');
 }

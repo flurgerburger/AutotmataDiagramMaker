@@ -48,8 +48,8 @@ export function parseCFG(code: string): { data: CFGData; dependencyGraph: GraphP
         if (alt.includes(' ')) {
           tokens = alt.split(/\s+/).filter(Boolean);
         } else {
-          // Single word or concatenation: if "eps" or "ε", treated as single epsilon
-          if (alt.toLowerCase() === 'eps' || alt === 'ε' || alt === "''" || alt === '""') {
+          // Single word or concatenation: if "e", "eps", or "ε", treated as single epsilon
+          if (alt.toLowerCase() === 'eps' || alt === 'ε' || alt === 'e' || alt === "''" || alt === '""') {
             tokens = ['ε'];
           } else {
             // Split into characters, keeping multichar non-terminals if needed
@@ -58,7 +58,7 @@ export function parseCFG(code: string): { data: CFGData; dependencyGraph: GraphP
         }
 
         // Normalize epsilon tokens
-        tokens = tokens.map(t => (t.toLowerCase() === 'eps' || t === 'ε' ? 'ε' : t));
+        tokens = tokens.map(t => (t.toLowerCase() === 'eps' || t === 'ε' || (alt.includes(' ') && t === 'e') ? 'ε' : t));
 
         // Register terminals and non-terminals
         for (const tok of tokens) {
@@ -82,7 +82,7 @@ export function parseCFG(code: string): { data: CFGData; dependencyGraph: GraphP
 
     errors.push({
       line: lineNum,
-      message: `Invalid CFG production: "${lineText.trim()}". Expected format: "S -> a S b | eps"`,
+      message: `Invalid CFG production: "${lineText.trim()}". Expected format: "S->aSb" or "S->e" (one production per line).`,
       severity: 'error',
       type: 'syntax',
     });
@@ -93,7 +93,7 @@ export function parseCFG(code: string): { data: CFGData; dependencyGraph: GraphP
 
   if (variables.length === 0) {
     errors.push({
-      message: 'No grammar productions defined. Enter rules like "S -> a S b | eps".',
+      message: 'No grammar productions defined. Enter one production per line, e.g. "S->aSb" and "S->e".',
       severity: 'error',
       type: 'grammar_error',
     });

@@ -3,10 +3,10 @@ export const rgCheatSheet = {
   description: 'Regular grammars correspond to Type-3 in the Chomsky hierarchy and generate exactly the regular languages (equivalent to DFAs and NFAs).',
   sections: [
     {
-      heading: 'Right-Linear vs Left-Linear',
-      content: `- **Right-Linear (RLG):** Rules have the form \`A -> a B | a | eps\` (variable is on the far right).
-- **Left-Linear (LLG):** Rules have the form \`A -> B a | a | eps\` (variable is on the far left).
-- **Automatic Detection:** AutomataViz automatically analyzes your production rules and detects whether the grammar is Right-Linear or Left-Linear!`,
+      heading: 'Right-Linear vs Left-Linear (One Production Per Line)',
+      content: `- **Right-Linear (RLG):** Terminals sit on the left of the non-terminal (e.g. \`S->aaA\`, \`A->b\`, \`A->e\`).
+- **Left-Linear (LLG):** Non-terminal sits on the far left (e.g. \`S->A0\`, \`A->e\`).
+- **Automatic Detection:** AutomataViz analyzes each line and detects Right-Linear vs. Left-Linear form!`,
     },
     {
       heading: '1-Click Convert to Equivalent NFA/DFA',

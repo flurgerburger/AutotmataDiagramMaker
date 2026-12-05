@@ -8,12 +8,12 @@ import { tmRelationalTemplates } from './templates/relationalTemplates.ts';
 const tmQuickStartPresets: Preset[] = [
   {
     id: 'tm_bbb_a_b_star',
-    name: 'bbb(a|b)* [Side-by-Side Benchmark]',
+    name: 'bbb(a+b)* [Side-by-Side Benchmark]',
     category: 'Quick Start / Regex',
     description: 'Regex compiled into Turing Machine state-flow: Split Start [L# | R], R move nodes, E Ⓨ R accept, and R# E Ⓝ R reject.',
-    expression: 'bbb(a|b)*',
+    expression: 'bbb(a+b)*',
     defaultInput: 'bbba',
-    code: `# Turing Machine Auto-Compiled from Regex: bbb(a|b)*
+    code: `# Turing Machine Auto-Compiled from Regex: bbb(a+b)*
 # Split Start [L# | R], Rounded R/L Nodes, E Ⓨ R / E Ⓝ R Terminals
 
 start_split: L# | R

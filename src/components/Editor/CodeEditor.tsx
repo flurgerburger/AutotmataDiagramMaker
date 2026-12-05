@@ -83,28 +83,28 @@ function getSetBuilderTemplates(modelType: FormalModelType): SetBuilderTemplate[
 function getChips(modelType: FormalModelType) {
   switch (modelType) {
     case 'dfa':
-      return ['|', '*', '+', '?', '()', 'ε', 'b^3', 'a^n b^n'];
+      return ['+', '*', '?', '()', 'ε', 'bbb(a+b)*', 'a^n b^n'];
     case 'nfa':
-      return ['|', '*', '+', '?', '()', 'ε', 'eps', 'b^3', '(a|b)*abb'];
+      return ['+', '*', '?', '()', 'ε', 'e', '(a+b)*abb'];
     case 'tm':
-      return ['|', '*', '+', '?', '#', 'ε', 'b^3', 'a^n b^n', '#bbb(a|b)*#'];
+      return ['+', '*', '?', '#', 'ε', 'a^n b^n', '#bbb(a+b)*#'];
     case 'rg':
-      return ['|', '*', '+', '?', 'ε', '(0|1)*', 'bbb(a|b)*', 'S -> aB'];
+      return ['+', '*', '?', 'e', '(0+1)*', 'S->aaA', 'A->e'];
     case 'cfg':
-      return ['|', 'ε', 'S -> aSb | ε', 'S -> (S)S | ε', 'E -> E+T|T'];
+      return ['e', 'S->aAb', 'S->ab', 'S->e', 'S->(S)S'];
     case 'pda':
-      return ['a^n b^n', 'w c w^R', 'S -> (S)S | ε', 'ε'];
+      return ['a^n b^n', 'w c w^R', 'S -> (S)S | eps', 'ε'];
   }
 }
 
 /** Placeholder text per model */
 function getPlaceholder(modelType: FormalModelType) {
   switch (modelType) {
-    case 'dfa': return 'e.g.  bbb(a|b)*  or  (0+1)*01  or  b^3(a|b)*';
-    case 'nfa': return 'e.g.  (a|b)*abb  or  b*a(a|b)*  or  (0|1)*1(0|1)';
-    case 'tm':  return 'e.g.  bbb(a|b)*  or  a^n b^n  or  #(a|b)*abb#';
-    case 'rg':  return 'e.g.  bbb(a|b)*  or  (0|1)*01  — or write productions directly';
-    case 'cfg': return 'e.g.  S -> aSb | ε  or  S -> (S)S | ε';
+    case 'dfa': return 'e.g.  bbb(a+b)*  or  (0+1)*01  or  (a+b)*abb';
+    case 'nfa': return 'e.g.  (a+b)*abb  or  b*a(a+b)*  or  (0+1)*1(0+1)';
+    case 'tm':  return 'e.g.  bbb(a+b)*  or  a^n b^n  or  #(a+b)*abb#';
+    case 'rg':  return 'e.g.  bbb(a+b)*  or  (0+1)*01  — or write one rule per line (S->aaA)';
+    case 'cfg': return 'e.g.  S->aAb and S->ab  (one production per line)';
     case 'pda': return 'e.g.  a^n b^n  or  w c w^R  or  S -> aSb | ε';
   }
 }

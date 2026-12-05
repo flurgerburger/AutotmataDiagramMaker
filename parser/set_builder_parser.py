@@ -43,10 +43,10 @@ def _parse_alphabet(header: str) -> List[str]:
 
 def _alpha_union(alphabet: List[str]) -> str:
     if not alphabet:
-        return "(a|b)"
+        return "(a+b)"
     if len(alphabet) == 1:
         return alphabet[0]
-    return f"({'|'.join(alphabet)})"
+    return f"({'+'.join(alphabet)})"
 
 
 def _infer_alphabet_from_pattern(pattern: str, current: List[str]) -> List[str]:
@@ -98,9 +98,9 @@ def _try_parse_non_regular(head: str, cond: str) -> Optional[Dict[str, Any]]:
             )
             min_n = 1 if ge1 else 0
             cfg_code = (
-                f"S -> {sym1} S {sym2} | {sym1} {sym2}"
+                f"S->{sym1}S{sym2}\nS->{sym1}{sym2}"
                 if min_n == 1
-                else f"S -> {sym1} S {sym2} | eps"
+                else f"S->{sym1}S{sym2}\nS->e"
             )
             return {
                 "isSetBuilder": True,
@@ -145,7 +145,7 @@ def _try_parse_non_regular(head: str, cond: str) -> Optional[Dict[str, Any]]:
             "title": "w c w^R (Odd Palindrome)",
             "alphabet": ["a", "b", "c"],
             "supportedModels": ["pda", "cfg", "tm"],
-            "cfgCode": "S -> a S a | b S b | c",
+            "cfgCode": "S->aSa\nS->bSb\nS->c",
             "pdaPattern": "w c w^R",
             "defaultInput": "abcba",
             "description": "Marked palindrome language { w c w^R | w ∈ {a,b}* }.",
@@ -159,15 +159,15 @@ def _try_parse_non_regular(head: str, cond: str) -> Optional[Dict[str, Any]]:
         or re.search(r"w\s*w\^?r", head, re.IGNORECASE)
     ):
         alphabet = _parse_alphabet(head)
-        prods = [f"{s} S {s}" for s in alphabet] + alphabet + ["eps"]
+        prods = [f"S->{s}S{s}" for s in alphabet] + [f"S->{s}" for s in alphabet] + ["S->e"]
         return {
             "isSetBuilder": True,
             "kind": "non_regular",
             "title": "Palindromes (w = w^R)",
             "alphabet": alphabet,
             "supportedModels": ["cfg", "pda"],
-            "cfgCode": f"S -> {' | '.join(prods)}",
-            "pdaPattern": f"S -> {' | '.join(prods)}",
+            "cfgCode": "\n".join(prods),
+            "pdaPattern": "\n".join(prods),
             "defaultInput": f"{alphabet[0]}{alphabet[-1]}{alphabet[0]}",
             "description": f"Palindrome language over {{{', '.join(alphabet)}}}*.",
         }
@@ -182,7 +182,7 @@ def _try_parse_non_regular(head: str, cond: str) -> Optional[Dict[str, Any]]:
     if eq_match:
         s1 = eq_match.group(1) or eq_match.group(3)
         s2 = eq_match.group(2) or eq_match.group(4)
-        cfg_code = f"S -> {s1} S {s2} S | {s2} S {s1} S | eps"
+        cfg_code = f"S->{s1}S{s2}S\nS->{s2}S{s1}S\nS->e"
         return {
             "isSetBuilder": True,
             "kind": "non_regular",
@@ -340,7 +340,7 @@ def _try_parse_regular(head: str, cond: str) -> Optional[Dict[str, Any]]:
             default_in = alphabet[0] * k
         else:  # <=
             parts = ["ε" if i == 0 else (u * i) for i in range(k + 1)]
-            regex = f"({'|'.join(parts)})"
+            regex = f"({'+'.join(parts)})"
             default_in = alphabet[0] * min(k, 1)
         return {
             "isSetBuilder": True,

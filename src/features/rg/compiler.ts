@@ -37,7 +37,7 @@ export function compileExpressionToRG(inputRaw: string): {
 
   // Start state epsilon if accepting
   if (dfa.acceptStates.includes(dfa.startState)) {
-    prodGroups.get(stateToVar.get(dfa.startState)!)!.push('eps');
+    prodGroups.get(stateToVar.get(dfa.startState)!)!.push('e');
   }
 
   for (const t of dfa.transitions) {
@@ -47,19 +47,17 @@ export function compileExpressionToRG(inputRaw: string): {
     const symbols = t.symbol.split(',').map(s => s.trim());
 
     for (const sym of symbols) {
+      prodGroups.get(head)!.push(`${sym}${targetVar}`);
       if (isTargetAccept) {
-        prodGroups.get(head)!.push(`${sym} ${targetVar}`);
         prodGroups.get(head)!.push(sym);
-      } else {
-        prodGroups.get(head)!.push(`${sym} ${targetVar}`);
       }
     }
   }
 
   for (const [head, bodies] of prodGroups.entries()) {
     const uniqueBodies = Array.from(new Set(bodies));
-    if (uniqueBodies.length > 0) {
-      lines.push(`${head} -> ${uniqueBodies.join(' | ')}`);
+    for (const body of uniqueBodies) {
+      lines.push(`${head}->${body}`);
     }
   }
 

@@ -3,11 +3,11 @@ import type { Preset } from '../../types/index.ts';
 export const dfaPresets: Preset[] = [
   {
     id: 'dfa_bbb_a_b_star',
-    name: 'bbb(a|b)* [Lead Benchmark]',
+    name: 'bbb(a+b)* [Lead Benchmark]',
     description: 'Strings starting with prefix bbb followed by any combination of a and b.',
-    expression: 'bbb(a|b)*',
+    expression: 'bbb(a+b)*',
     defaultInput: 'bbba',
-    code: `# DFA Auto-Compiled from Regex: bbb(a|b)*
+    code: `# DFA Auto-Compiled from Regex: bbb(a+b)*
 # Algorithm: Thompson -> Subset -> Hopcroft Minimization
 
 states: q0, q1, q2, q3, dead
@@ -45,11 +45,11 @@ q2 -- 1 --> q0
   },
   {
     id: 'dfa_exponent_b3',
-    name: 'b^3 (a+b)* [Exponent Syntax]',
-    description: 'Demonstrates power notation b^3 expanding to bbb before the union loop.',
-    expression: 'b^3(a+b)*',
+    name: 'bbb(a+b)* [Concatenation]',
+    description: 'Standard regex notation without power/exponent syntax: bbb followed by (a+b)*.',
+    expression: 'bbb(a+b)*',
     defaultInput: 'bbbab',
-    code: `# DFA: b^3 (a+b)*
+    code: `# DFA: bbb(a+b)*
 states: q0, q1, q2, q3, dead
 start: q0
 accept: q3
@@ -66,11 +66,11 @@ dead -- a, b --> dead
   },
   {
     id: 'dfa_substring_abb',
-    name: '(a|b)*abb (Contains abb)',
+    name: '(a+b)*abb (Contains abb)',
     description: 'Recognizes strings in {a, b}* containing the suffix abb.',
-    expression: '(a|b)*abb',
+    expression: '(a+b)*abb',
     defaultInput: 'ababb',
-    code: `# DFA: (a|b)*abb
+    code: `# DFA: (a+b)*abb
 states: q0, q1, q2, q3
 start: q0
 accept: q3

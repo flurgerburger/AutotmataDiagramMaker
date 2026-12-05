@@ -5,19 +5,25 @@ export const cfgCheatSheet = {
     {
       heading: 'Production Rule Syntax',
       content: `\`\`\`text
-# Format: Variable -> Alternatives separated by |
-S -> a S b | eps
+# Format: One production per line (terminals and non-terminals in any RHS order)
+S->aAb
+S->ab
+S->e
 
 # Multi-variable example:
-E -> E + T | T
-T -> T * F | F
-F -> a | ( E )
+E->E+T
+E->T
+T->T*F
+T->F
+F->(E)
+F->a
 \`\`\``,
     },
     {
       heading: 'Epsilon Notation',
-      content: `- Use **\`eps\`** or **\`ε\`** for the empty string production:
-  \`S -> a S b | eps\``,
+      content: `- Use **\`e\`** or **\`ε\`** for the empty string production:
+  \`S->aSb\`
+  \`S->e\``,
     },
     {
       heading: 'Interactive Views',
