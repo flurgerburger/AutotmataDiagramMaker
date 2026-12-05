@@ -55,6 +55,7 @@ export default function DiagramCanvas({
           target: e.target,
           label: e.label,
           isEpsilon: e.isEpsilon,
+          edgeKind: e.edgeKind || 'normal',
         },
       })),
     ];

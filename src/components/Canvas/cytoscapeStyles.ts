@@ -145,6 +145,92 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
       },
     },
 
+    // TM Macro Block: standard move/scan (blue border)
+    {
+      selector: 'node[kind = "macro"]',
+      style: {
+        'shape': 'roundrectangle',
+        'width': 'label',
+        'height': '42px',
+        'padding': '14px',
+        'text-max-width': '240px',
+        'text-wrap': 'none',
+        'border-color': '#38bdf8',
+        'border-width': '2.5px',
+        'background-color': isDark ? '#0f172a' : '#f0f9ff',
+        'color': isDark ? '#f8fafc' : '#0f172a',
+        'font-family': 'Fira Code, monospace',
+        'font-size': '14px',
+        'font-weight': 700,
+        'label': 'data(label)',
+      },
+    },
+
+    // TM Macro Action Block: shift/copy/write-action (amber/gold border)
+    {
+      selector: 'node[kind = "macro_action"]',
+      style: {
+        'shape': 'roundrectangle',
+        'width': 'label',
+        'height': '42px',
+        'padding': '14px',
+        'text-max-width': '240px',
+        'text-wrap': 'none',
+        'border-color': '#f59e0b',
+        'border-width': '2.5px',
+        'background-color': isDark ? '#451a03' : '#fffbeb',
+        'color': isDark ? '#fef3c7' : '#78350f',
+        'font-family': 'Fira Code, monospace',
+        'font-size': '14px',
+        'font-weight': 700,
+        'label': 'data(label)',
+      },
+    },
+
+    // TM Macro Accept Terminal: e.g. R (Y) R (emerald green)
+    {
+      selector: 'node[kind = "macro_accept"]',
+      style: {
+        'shape': 'roundrectangle',
+        'width': 'label',
+        'height': '42px',
+        'padding': '14px',
+        'text-max-width': '240px',
+        'text-wrap': 'none',
+        'border-style': 'solid',
+        'border-color': '#10b981',
+        'border-width': '2.5px',
+        'background-color': isDark ? '#064e3b' : '#ecfdf5',
+        'color': isDark ? '#ecfdf5' : '#065f46',
+        'font-family': 'Fira Code, monospace',
+        'font-size': '14px',
+        'font-weight': 700,
+        'label': 'data(label)',
+      },
+    },
+
+    // TM Macro Reject Terminal: e.g. R_# E (N) R (rose red)
+    {
+      selector: 'node[kind = "macro_reject"]',
+      style: {
+        'shape': 'roundrectangle',
+        'width': 'label',
+        'height': '42px',
+        'padding': '14px',
+        'text-max-width': '260px',
+        'text-wrap': 'none',
+        'border-style': 'solid',
+        'border-color': '#f43f5e',
+        'border-width': '2.5px',
+        'background-color': isDark ? '#4c0519' : '#fff1f2',
+        'color': isDark ? '#ffe4e6' : '#881337',
+        'font-family': 'Fira Code, monospace',
+        'font-size': '14px',
+        'font-weight': 700,
+        'label': 'data(label)',
+      },
+    },
+
     // CFG Terminal leaf node
     {
       selector: 'node[kind = "terminal"]',
@@ -212,6 +298,41 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
         'color': isDark ? '#38bdf8' : '#0284c7',
         'font-size': '11px',
         'font-weight': 700,
+      },
+    },
+
+    // Semantic edge colors for TM macro diagrams
+    {
+      selector: 'edge[edgeKind = "accept"]',
+      style: {
+        'line-color': '#10b981',
+        'target-arrow-color': '#10b981',
+        'color': '#6ee7b7',
+        'text-border-color': '#10b981',
+        'text-border-width': 1.5,
+        'text-border-opacity': 0.9,
+        'text-background-padding': '5px',
+      },
+    },
+    {
+      selector: 'edge[edgeKind = "reject"]',
+      style: {
+        'line-color': '#f43f5e',
+        'target-arrow-color': '#f43f5e',
+        'color': '#fda4af',
+        'text-border-color': '#f43f5e',
+        'text-border-width': 1.5,
+        'text-border-opacity': 0.9,
+        'text-background-padding': '5px',
+      },
+    },
+    {
+      selector: 'edge[edgeKind = "loop"]',
+      style: {
+        'line-color': '#f59e0b',
+        'target-arrow-color': '#f59e0b',
+        'curve-style': 'bezier',
+        'control-point-step-size': 60,
       },
     },
 

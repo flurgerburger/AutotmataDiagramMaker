@@ -13,7 +13,7 @@ export interface NodeData {
   isStart?: boolean;
   isAccept?: boolean;
   shape?: 'ellipse' | 'round-rectangle' | 'diamond' | 'rectangle' | 'roundrectangle';
-  kind?: 'normal' | 'L' | 'R' | 'EYR' | 'ENR' | 'nonterminal' | 'terminal' | 'start_split';
+  kind?: 'normal' | 'L' | 'R' | 'EYR' | 'ENR' | 'nonterminal' | 'terminal' | 'start_split' | 'macro' | 'macro_action' | 'macro_accept' | 'macro_reject';
   subLabel?: string;
   splitLeft?: string;
   splitRight?: string;
@@ -26,6 +26,7 @@ export interface EdgeData {
   label: string;
   rawTransitions?: any[];
   isEpsilon?: boolean;
+  edgeKind?: 'normal' | 'accept' | 'reject' | 'loop';
 }
 
 export interface GraphPayload {
@@ -71,10 +72,12 @@ export interface PDAData {
 
 // TM (L/R direction nodes, EYR/ENR terminals)
 export interface TMTransition {
-  source: string;      // e.g. 'L1', 'R1'
-  read: string;        // tape symbol
+  source: string;      // e.g. 'L1', 'R1', 'n1'
+  read: string;        // tape symbol or '*' for unconditional
   write?: string;      // symbol to write (optional; defaults to read)
-  target: string;      // target node (L/R or EYR/ENR)
+  target: string;      // target node (L/R, macro, or EYR/ENR)
+  displayLabel?: string; // e.g. '# (n=m)' or '' for unconditional
+  isUnconditional?: boolean;
   line?: number;
 }
 
@@ -82,6 +85,8 @@ export interface TMData {
   states: string[];    // list of all state IDs
   moveNodes: Array<{ id: string; direction: 'L' | 'R'; label: string }>;
   terminals: Array<{ id: string; kind: 'EYR' | 'ENR'; label: string }>;
+  macroNodes?: Array<{ id: string; macro: string; kind: 'macro' | 'macro_action' | 'macro_accept' | 'macro_reject' }>;
+  headStart?: 'left' | 'right_end';
   startState: string;
   transitions: TMTransition[];
   errors: ValidationError[];
@@ -145,6 +150,7 @@ export interface SimulationStep {
 export interface Preset {
   id: string;
   name: string;
+  category?: string;
   description: string;
   expression: string;
   code: string;

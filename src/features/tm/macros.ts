@@ -1,0 +1,235 @@
+/**
+ * Extensible Macro Block Engine for Turing Machines.
+ *
+ * Supports high-level macro sequences inside TM nodes:
+ *   L, R             - single step left / right
+ *   L_#, L#, R_#, R# - scan left / right until '#' (blank delimiter)
+ *   L_#^k, R_#^k     - repeat scan k times (e.g. R_#^2 scans to 2nd '#')
+ *   L_<sym>, R_<sym> - scan left / right until <sym> (stops safely at '#')
+ *   S_L, S_R         - shift tape block left / right
+ *   C                - copy symbol/segment at head to next '#'
+ *   E                - erase all tape contents
+ *   (Y), (N)         - accept / reject macro terminal
+ *   <sym>            - write literal symbol (e.g. '#', 'I', '0', '1', 'X', 'Y')
+ */
+
+export type MacroNodeKind = 'macro' | 'macro_action' | 'macro_accept' | 'macro_reject';
+
+export interface TapeState {
+  cells: string[];
+  head: number;
+}
+
+export interface MacroExecResult {
+  tape: TapeState;
+  direction: 'L' | 'R' | null;
+  outcome: 'accepted' | 'rejected' | null;
+  erased: boolean;
+  summary: string;
+}
+
+export type CustomMacroHandler = (tape: TapeState, blank: string) => void;
+const customMacros = new Map<string, CustomMacroHandler>();
+
+/** Register a custom macro token handler for future extensibility */
+export function registerMacroHandler(token: string, handler: CustomMacroHandler): void {
+  customMacros.set(token, handler);
+}
+
+/** Classify macro sequence into visual node kind matching the reference diagram */
+export function classifyMacroNode(macro: string): MacroNodeKind {
+  if (/\(Y\)/i.test(macro)) return 'macro_accept';
+  if (/\(N\)/i.test(macro)) return 'macro_reject';
+  if (/\b(S_L|S_R|C|E)\b/.test(macro)) return 'macro_action';
+  return 'macro';
+}
+
+/** Tokenize a macro string like "# R_#^2 S_L" or "R (Y) R" */
+export function tokenizeMacro(macro: string): string[] {
+  return macro
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function ensureBounds(tape: TapeState, blank: string): void {
+  while (tape.head < 0) {
+    tape.cells.unshift(blank);
+    tape.head++;
+  }
+  while (tape.head >= tape.cells.length) {
+    tape.cells.push(blank);
+  }
+}
+
+function stepLeft(tape: TapeState, blank: string): void {
+  if (tape.head === 0) {
+    tape.cells.unshift(blank);
+  } else {
+    tape.head--;
+  }
+}
+
+function stepRight(tape: TapeState, blank: string): void {
+  tape.head++;
+  if (tape.head >= tape.cells.length) {
+    tape.cells.push(blank);
+  }
+}
+
+function scanUntil(
+  tape: TapeState,
+  dir: 'L' | 'R',
+  target: string,
+  count: number,
+  blank: string,
+): void {
+  const maxScan = Math.max(tape.cells.length + 10, 64);
+  for (let c = 0; c < count; c++) {
+    let steps = 0;
+    do {
+      if (dir === 'L') stepLeft(tape, blank);
+      else stepRight(tape, blank);
+      steps++;
+      const cur = tape.cells[tape.head] ?? blank;
+      if (cur === target) break;
+      // Safety stop if scanning for non-blank and we hit outer blank boundary
+      if (target !== blank && cur === blank && steps > 1) break;
+    } while (steps < maxScan);
+  }
+}
+
+function shiftLeft(tape: TapeState, blank: string): void {
+  ensureBounds(tape, blank);
+  // Shift non-blank cells to the right of head one cell left
+  let i = tape.head;
+  if (tape.cells[i] === blank && i + 1 < tape.cells.length && tape.cells[i + 1] !== blank) {
+    while (i + 1 < tape.cells.length && tape.cells[i + 1] !== blank) {
+      tape.cells[i] = tape.cells[i + 1];
+      i++;
+    }
+    tape.cells[i] = blank;
+    return;
+  }
+  // Otherwise shift current block left by 1
+  while (i + 1 < tape.cells.length && tape.cells[i + 1] !== blank) {
+    tape.cells[i] = tape.cells[i + 1];
+    i++;
+  }
+  tape.cells[i] = blank;
+}
+
+function shiftRight(tape: TapeState, blank: string): void {
+  ensureBounds(tape, blank);
+  let end = tape.head;
+  while (end < tape.cells.length && tape.cells[end] !== blank) {
+    end++;
+  }
+  if (end >= tape.cells.length) tape.cells.push(blank);
+  for (let i = end; i > tape.head; i--) {
+    tape.cells[i] = tape.cells[i - 1];
+  }
+  tape.cells[tape.head] = blank;
+}
+
+function copySegment(tape: TapeState, blank: string): void {
+  ensureBounds(tape, blank);
+  const sym = tape.cells[tape.head];
+  if (!sym || sym === blank) return;
+  let dest = tape.head + 1;
+  while (dest < tape.cells.length && tape.cells[dest] !== blank) dest++;
+  while (dest < tape.cells.length && tape.cells[dest] === blank) dest++;
+  // Append copy at next blank after separator
+  let writePos = tape.head + 1;
+  while (writePos < tape.cells.length && tape.cells[writePos] !== blank) writePos++;
+  if (writePos >= tape.cells.length) tape.cells.push(blank);
+  writePos++;
+  while (writePos < tape.cells.length && tape.cells[writePos] !== blank) writePos++;
+  if (writePos >= tape.cells.length) tape.cells.push(blank);
+  tape.cells[writePos] = sym;
+}
+
+/** Execute a full macro sequence on a copy of the tape */
+export function executeMacroSequence(
+  macro: string,
+  initialTape: TapeState,
+  blank = '#',
+): MacroExecResult {
+  const tape: TapeState = {
+    cells: [...initialTape.cells],
+    head: initialTape.head,
+  };
+  ensureBounds(tape, blank);
+
+  const tokens = tokenizeMacro(macro);
+  let lastDir: 'L' | 'R' | null = null;
+  let outcome: 'accepted' | 'rejected' | null = null;
+  let erased = false;
+
+  for (const tok of tokens) {
+    if (customMacros.has(tok)) {
+      customMacros.get(tok)!(tape, blank);
+      continue;
+    }
+
+    if (tok === '(Y)' || tok === 'Y_TERM') {
+      outcome = 'accepted';
+      continue;
+    }
+    if (tok === '(N)' || tok === 'N_TERM') {
+      outcome = 'rejected';
+      continue;
+    }
+    if (tok === 'E') {
+      tape.cells = tape.cells.map(() => blank);
+      erased = true;
+      continue;
+    }
+    if (tok === 'L') {
+      stepLeft(tape, blank);
+      lastDir = 'L';
+      continue;
+    }
+    if (tok === 'R') {
+      stepRight(tape, blank);
+      lastDir = 'R';
+      continue;
+    }
+    if (tok === 'S_L') {
+      shiftLeft(tape, blank);
+      continue;
+    }
+    if (tok === 'S_R') {
+      shiftRight(tape, blank);
+      continue;
+    }
+    if (tok === 'C') {
+      copySegment(tape, blank);
+      continue;
+    }
+
+    // Scan macros: L_#, L#, R_#, R#, R_#^2, L_#^2, R_a, L_1, etc.
+    const scanMatch = tok.match(/^([LR])_?(.+?)(?:\^(\d+))?$/);
+    if (scanMatch) {
+      const dir = scanMatch[1] as 'L' | 'R';
+      const target = scanMatch[2];
+      const count = scanMatch[3] ? parseInt(scanMatch[3], 10) : 1;
+      scanUntil(tape, dir, target, Math.max(1, count), blank);
+      lastDir = dir;
+      continue;
+    }
+
+    // Literal write symbol (e.g. '#', 'I', '0', '1', 'a', 'b', 'X', 'Y', 'Z')
+    ensureBounds(tape, blank);
+    tape.cells[tape.head] = tok;
+  }
+
+  ensureBounds(tape, blank);
+  return {
+    tape,
+    direction: lastDir,
+    outcome,
+    erased,
+    summary: `Executed macro [${macro}] -> head at ${tape.head} ('${tape.cells[tape.head]}')`,
+  };
+}

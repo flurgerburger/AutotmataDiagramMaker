@@ -1,5 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { FormalModelType, Preset, ValidationError } from '../../types';
+import { formatPDAAsTuples, syncTuplesIntoPDACode } from '../../features/pda/parser';
 import {
   BookOpen,
   AlertTriangle,
@@ -28,6 +29,54 @@ interface CodeEditorProps {
   expression: string;
   onExpressionChange: (expr: string) => void;
   isCompiling?: boolean;
+  expressionError?: string | null;
+  expressionInfo?: string | null;
+}
+
+interface SetBuilderTemplate {
+  label: string;
+  expr: string;
+}
+
+function getSetBuilderTemplates(modelType: FormalModelType): SetBuilderTemplate[] {
+  const regularTemplates: SetBuilderTemplate[] = [
+    {
+      label: '¬ ends in abb',
+      expr: 'L = ( w e {a,b}* | such that w does not end in abb )',
+    },
+    {
+      label: 'starts with ab',
+      expr: 'L = { w ∈ {a,b}* | w starts with ab }',
+    },
+    {
+      label: '¬ contains bb',
+      expr: 'L = { w ∈ {a,b}* | w does not contain bb }',
+    },
+    {
+      label: 'even # of a',
+      expr: 'L = { w ∈ {a,b}* | w has even number of a }',
+    },
+  ];
+
+  const nonRegularTemplates: SetBuilderTemplate[] = [
+    {
+      label: 'aⁿbⁿ (n ≥ 0)',
+      expr: 'L = ( a^n b^n | n >= 0)',
+    },
+    {
+      label: 'w = wᴿ (palindrome)',
+      expr: 'L = { w ∈ {a,b}* | w = w^R }',
+    },
+    {
+      label: '|w|ₐ = |w|_b',
+      expr: 'L = { w ∈ {a,b}* | |w|_a = |w|_b }',
+    },
+  ];
+
+  if (modelType === 'dfa' || modelType === 'nfa' || modelType === 'rg') {
+    return regularTemplates;
+  }
+  return [...nonRegularTemplates, regularTemplates[0]];
 }
 
 /** Syntax helper chips per model type */
@@ -86,11 +135,33 @@ export default function CodeEditor({
   expression,
   onExpressionChange,
   isCompiling,
+  expressionError,
+  expressionInfo,
 }: CodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
   const exprRef = useRef<HTMLInputElement>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [pdaTupleMode, setPdaTupleMode] = useState(false);
+
+  const pdaTupleText = useMemo(() => {
+    if (modelType !== 'pda') return '';
+    return formatPDAAsTuples(code);
+  }, [modelType, code]);
+
+  const groupedPresets = useMemo(() => {
+    const groups: Array<{ category: string | null; items: Preset[] }> = [];
+    for (const p of presets) {
+      const cat = p.category || null;
+      let grp = groups.find(g => g.category === cat);
+      if (!grp) {
+        grp = { category: cat, items: [] };
+        groups.push(grp);
+      }
+      grp.items.push(p);
+    }
+    return groups;
+  }, [presets]);
 
   const lines = code.split('\n');
   const lineCount = Math.max(lines.length, 1);
@@ -170,13 +241,25 @@ export default function CodeEditor({
               const found = presets.find(p => p.id === e.target.value);
               if (found) onSelectPreset(found);
             }}
-            className="bg-slate-900 text-[11px] text-slate-300 border border-slate-700 rounded-md px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+            className="max-w-[210px] bg-slate-900 text-[11px] text-slate-300 border border-slate-700 rounded-md px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
           >
-            {presets.map(p => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
+            {groupedPresets.map(grp =>
+              grp.category ? (
+                <optgroup key={grp.category} label={grp.category}>
+                  {grp.items.map(p => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : (
+                grp.items.map(p => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))
+              ),
+            )}
           </select>
 
           {/* Cheat Sheet */}
@@ -257,23 +340,75 @@ export default function CodeEditor({
             </button>
           ))}
         </div>
+
+        {/* Set-Builder Templates */}
+        <div className="mt-2 pt-2 border-t border-slate-800/80">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+              Set-Builder Templates
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {getSetBuilderTemplates(modelType).map(tpl => (
+              <button
+                key={tpl.label}
+                onClick={() => onExpressionChange(tpl.expr)}
+                title={tpl.expr}
+                className="px-2 py-0.5 text-[10px] font-mono rounded bg-indigo-950/70 hover:bg-indigo-700/60 text-indigo-200 hover:text-white border border-indigo-700/50 hover:border-indigo-400/60 transition"
+              >
+                {tpl.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Expression Error / Info feedback */}
+        {expressionError && (
+          <div className="mt-2 px-2.5 py-1.5 rounded-md bg-rose-950/70 border border-rose-700/60 text-[11px] text-rose-200 flex items-start space-x-1.5 select-text">
+            <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
+            <span>{expressionError}</span>
+          </div>
+        )}
+        {!expressionError && expressionInfo && (
+          <div className="mt-2 px-2.5 py-1.5 rounded-md bg-emerald-950/60 border border-emerald-700/50 text-[11px] text-emerald-200 flex items-start space-x-1.5 select-text">
+            <Info className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+            <span>{expressionInfo}</span>
+          </div>
+        )}
       </div>
 
       {/* ── Collapsible "Generated Transition Rules" ── */}
       <div className="shrink-0 border-b border-slate-700/60">
-        <button
-          onClick={() => setRulesOpen(o => !o)}
-          className="w-full flex items-center justify-between px-3 py-2 bg-slate-800/60 hover:bg-slate-800 transition group"
-        >
-          <div className="flex items-center space-x-2">
+        <div className="w-full flex items-center justify-between px-3 py-2 bg-slate-800/60 hover:bg-slate-800 transition group">
+          <button
+            onClick={() => setRulesOpen(o => !o)}
+            className="flex items-center space-x-2 text-left flex-1"
+          >
             {rulesOpen
               ? <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-200" />
               : <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-200" />}
             <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wide group-hover:text-white">
-              Generated Transition Rules
+              {modelType === 'pda' && pdaTupleMode ? 'Formal PDA Tuples' : 'Generated Transition Rules'}
             </span>
-          </div>
+          </button>
           <div className="flex items-center space-x-2 text-[10px] font-mono">
+            {modelType === 'pda' && (
+              <button
+                onClick={e => {
+                  e.stopPropagation();
+                  setPdaTupleMode(m => !m);
+                  if (!rulesOpen) setRulesOpen(true);
+                }}
+                title="Toggle between Arrow syntax and Formal Tuple syntax ((s,e,a),(s,a))"
+                className={`px-1.5 py-0.5 rounded border transition ${
+                  pdaTupleMode
+                    ? 'bg-indigo-700/70 text-indigo-100 border-indigo-500/70'
+                    : 'bg-slate-700/60 text-slate-300 border-slate-600/60 hover:text-white'
+                }`}
+              >
+                {pdaTupleMode ? '((s,e,a),(s,a))' : 'Tuple View'}
+              </button>
+            )}
             {errorItems.length === 0 && warningItems.length === 0 ? (
               <span className="text-emerald-400 flex items-center space-x-0.5">
                 <CheckCircle2 className="w-3 h-3" />
@@ -297,7 +432,7 @@ export default function CodeEditor({
             )}
             <span className="text-slate-500">{lineCount} lines</span>
           </div>
-        </button>
+        </div>
       </div>
 
       {/* ── Collapsed: tiny preview strip ── */}
@@ -342,6 +477,16 @@ export default function CodeEditor({
             </div>
 
             {/* Code Textarea */}
+            {modelType === 'pda' && pdaTupleMode ? (
+              <textarea
+                value={pdaTupleText}
+                onChange={e => onChange(syncTuplesIntoPDACode(code, e.target.value))}
+                placeholder={'((q0,a,Z0),(q0,AZ0)),\n((q1,e,Z0),(q2,Z0))'}
+                className="flex-1 bg-slate-900 text-indigo-100 font-mono text-xs p-3 focus:outline-none resize-none select-text"
+                style={{ lineHeight: '1.5rem' }}
+                spellCheck={false}
+              />
+            ) : (
             <textarea
               ref={textareaRef}
               value={code}
@@ -353,6 +498,7 @@ export default function CodeEditor({
               placeholder="Generated rules will appear here. You can also type manually."
               style={{ lineHeight: '1.5rem' }}
             />
+            )}
           </div>
 
           {/* Validation Tray */}

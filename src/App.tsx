@@ -38,6 +38,11 @@ import { compileRegexToDFA } from './utils/regex/dfaMinimizer';
 import { compilePatternToTM } from './features/tm/compiler';
 import { compileExpressionToRG } from './features/rg/compiler';
 import { compilePatternToPDA } from './features/pda/compiler';
+import {
+  looksLikeSetBuilder,
+  parseSetBuilder,
+  compileSetBuilderToModel,
+} from './utils/setBuilderParser';
 
 // UI Components
 import Navbar from './components/Navbar';
@@ -146,6 +151,14 @@ export default function App() {
     dfa: false, nfa: false, pda: false, tm: false, cfg: false, rg: false,
   });
 
+  // Expression-level errors / info (e.g. non-regular set-builder on DFA/NFA)
+  const [expressionErrors, setExpressionErrors] = useState<Record<FormalModelType, string | null>>({
+    dfa: null, nfa: null, pda: null, tm: null, cfg: null, rg: null,
+  });
+  const [expressionInfos, setExpressionInfos] = useState<Record<FormalModelType, string | null>>({
+    dfa: null, nfa: null, pda: null, tm: null, cfg: null, rg: null,
+  });
+
   // Simulation step indices
   const [stepIndex, setStepIndex] = useState<number>(0);
 
@@ -178,10 +191,12 @@ export default function App() {
     // Also load expression if preset has one
     const expr = getPresetExpression(preset);
     setExpressions(prev => ({ ...prev, [currentModel]: expr }));
+    setExpressionErrors(prev => ({ ...prev, [currentModel]: null }));
+    setExpressionInfos(prev => ({ ...prev, [currentModel]: null }));
     setStepIndex(0);
   };
 
-  /** Handle expression input change — debounced compile (200ms) */
+  /** Handle expression input change — debounced compile (220ms) */
   const handleExpressionChange = useCallback(
     (expr: string) => {
       const model = currentModel;
@@ -190,22 +205,45 @@ export default function App() {
       // Clear any pending compile
       if (compileTimerRef.current) clearTimeout(compileTimerRef.current);
 
-      if (!expr.trim()) return;
+      if (!expr.trim()) {
+        setExpressionErrors(prev => ({ ...prev, [model]: null }));
+        setExpressionInfos(prev => ({ ...prev, [model]: null }));
+        return;
+      }
 
       // Show compiling indicator
       setIsCompiling(prev => ({ ...prev, [model]: true }));
 
-      compileTimerRef.current = setTimeout(() => {
+      compileTimerRef.current = setTimeout(async () => {
         try {
-          const result = compileExpression(model, expr);
-          if (result) {
-            setCodes(prev => ({ ...prev, [model]: result.code }));
-            // Update default input if it changed meaningfully
-            setInputStrings(prev => ({
-              ...prev,
-              [model]: prev[model] || result.defaultInput,
-            }));
-            setSelectedPresetIds(prev => ({ ...prev, [model]: 'expr_compiled' }));
+          if (looksLikeSetBuilder(expr)) {
+            const parsed = await parseSetBuilder(expr);
+            const sbResult = compileSetBuilderToModel(model, parsed);
+            if (sbResult.error) {
+              setExpressionErrors(prev => ({ ...prev, [model]: sbResult.error! }));
+              setExpressionInfos(prev => ({ ...prev, [model]: null }));
+            } else if (sbResult.code) {
+              setCodes(prev => ({ ...prev, [model]: sbResult.code! }));
+              setInputStrings(prev => ({
+                ...prev,
+                [model]: sbResult.defaultInput || prev[model],
+              }));
+              setSelectedPresetIds(prev => ({ ...prev, [model]: 'expr_compiled' }));
+              setExpressionErrors(prev => ({ ...prev, [model]: null }));
+              setExpressionInfos(prev => ({ ...prev, [model]: sbResult.info || null }));
+            }
+          } else {
+            const result = compileExpression(model, expr);
+            if (result) {
+              setCodes(prev => ({ ...prev, [model]: result.code }));
+              setInputStrings(prev => ({
+                ...prev,
+                [model]: prev[model] || result.defaultInput,
+              }));
+              setSelectedPresetIds(prev => ({ ...prev, [model]: 'expr_compiled' }));
+              setExpressionErrors(prev => ({ ...prev, [model]: null }));
+              setExpressionInfos(prev => ({ ...prev, [model]: null }));
+            }
           }
         } catch {
           // Compilation error — keep old code, don't crash
@@ -396,6 +434,8 @@ export default function App() {
               expression={currentExpression}
               onExpressionChange={handleExpressionChange}
               isCompiling={isCompiling[currentModel]}
+              expressionError={expressionErrors[currentModel]}
+              expressionInfo={expressionInfos[currentModel]}
             />
           }
           right={

@@ -1,16 +1,19 @@
 import type { GraphPayload, NodeData, TMData, TMTransition, ValidationError } from '../../types/index.ts';
+import { classifyMacroNode, type MacroNodeKind } from './macros.ts';
 
 export function parseTM(code: string): { data: TMData; graph: GraphPayload } {
   const lines = code.split('\n');
   const errors: ValidationError[] = [];
 
   let startState = '';
+  let headStart: 'left' | 'right_end' = 'left';
   let splitStartConfig: { id: string; left: string; right: string } | null = null;
   const declaredStates: string[] = [];
   const transitions: TMTransition[] = [];
   
   const moveNodeMap = new Map<string, { id: string; direction: 'L' | 'R'; label: string }>();
   const terminalMap = new Map<string, { id: string; kind: 'EYR' | 'ENR'; label: string }>();
+  const macroNodeMap = new Map<string, { id: string; macro: string; kind: MacroNodeKind }>();
   const allDiscovered = new Set<string>();
 
   function registerNode(id: string, explicitDirection?: 'L' | 'R') {
@@ -76,26 +79,45 @@ export function parseTM(code: string): { data: TMData; graph: GraphPayload } {
       return;
     }
 
-    // 2. Explicit node type definitions:
-    // r1: R
-    // l1: L
-    // eyr: E Y R / EYR
-    // enr: E N R / ENR / R# E N R
-    const nodeDefMatch = line.match(/^([a-zA-Z0-9_#]+)\s*:\s*(R|L|EYR|ENR|E\s*Ⓨ\s*R|E\s*Ⓝ\s*R|R#\s*E\s*Ⓝ\s*R|R#\s*ENR)$/i);
-    if (nodeDefMatch) {
-      const id = nodeDefMatch[1].trim();
-      const typeRaw = nodeDefMatch[2].trim().toUpperCase().replace(/\s+/g, '');
+    // 2. Head start position: head: right_end | left
+    if (/^head\s*:/i.test(line)) {
+      const val = line.replace(/^head\s*:/i, '').trim().toLowerCase();
+      headStart = val === 'right_end' || val === 'right' ? 'right_end' : 'left';
+      return;
+    }
 
-      if (typeRaw === 'R') {
-        registerNode(id, 'R');
-      } else if (typeRaw === 'L') {
-        registerNode(id, 'L');
-      } else if (typeRaw.includes('EYR') || typeRaw.includes('Ⓨ')) {
+    // 3. Explicit node type or macro definitions:
+    // Legacy: r1: R | l1: L | eyr: EYR | enr: ENR
+    // Macro:  n1: L | n2: # L_# L | n3: # R_#^2 S_L | acc: R (Y) R | rej: R_# E (N) R
+    const nodeDefMatch = line.match(/^([a-zA-Z0-9_#]+)\s*:\s*(.+)$/);
+    if (
+      nodeDefMatch &&
+      !/^(states|start|start_split|head)$/i.test(nodeDefMatch[1].trim())
+    ) {
+      const id = nodeDefMatch[1].trim();
+      const rawVal = nodeDefMatch[2].trim();
+      const typeUpper = rawVal.toUpperCase().replace(/\s+/g, '');
+
+      if (typeUpper === 'EYR' || typeUpper === 'EⓎR') {
         terminalMap.set(id, { id, kind: 'EYR', label: 'E Ⓨ R' });
-      } else if (typeRaw.includes('ENR') || typeRaw.includes('Ⓝ')) {
-        const isPrefixed = typeRaw.includes('R#');
-        terminalMap.set(id, { id, kind: 'ENR', label: isPrefixed ? 'R# E Ⓝ R' : 'E Ⓝ R' });
+        allDiscovered.add(id);
+        return;
       }
+      if (typeUpper === 'ENR' || typeUpper === 'EⓃR' || typeUpper === 'R#EⓃR' || typeUpper === 'R#ENR') {
+        const isPrefixed = typeUpper.includes('R#');
+        terminalMap.set(id, { id, kind: 'ENR', label: isPrefixed ? 'R# E Ⓝ R' : 'E Ⓝ R' });
+        allDiscovered.add(id);
+        return;
+      }
+
+      // If it's a macro expression (contains spaces, _, ^, (, ), S_, C, E, or is L/R)
+      const isLegacySingleMove = typeUpper === 'R' || typeUpper === 'L';
+      if (isLegacySingleMove) {
+        registerNode(id, typeUpper as 'R' | 'L');
+      }
+      // Register as macro node (supports single-symbol writes like '0'/'1' and L/R blocks like r0/n1)
+      macroNodeMap.set(id, { id, macro: rawVal, kind: classifyMacroNode(rawVal) });
+      allDiscovered.add(id);
       return;
     }
 
@@ -125,10 +147,28 @@ export function parseTM(code: string): { data: TMData; graph: GraphPayload } {
       return;
     }
 
-    // 5. Transitions:
+    // 5a. Unconditional transition: source --> target
+    const uncondMatch = line.match(/^([a-zA-Z0-9_#]+)\s*-->\s*([a-zA-Z0-9_#]+)$/);
+    if (uncondMatch) {
+      const source = uncondMatch[1].trim();
+      const target = uncondMatch[2].trim();
+      registerNode(source);
+      registerNode(target);
+      transitions.push({
+        source,
+        read: '*',
+        target,
+        displayLabel: '',
+        isUnconditional: true,
+        line: lineNum,
+      });
+      return;
+    }
+
+    // 5b. Conditional / Action Transitions:
     // Format 1: from -- symbol --> to
     // Format 2: from -- read / write --> to
-    // Format 3: from -> symbol -> to
+    // Format 3: from -- symbol (tag) --> to   (e.g. n4 -- # (n=m) --> acc)
     // Format 4: from -- a, b --> to (multiple symbols)
     const transMatch = line.match(/^([a-zA-Z0-9_#]+)\s*(?:--|->)\s*(.+?)\s*(?:-->|->)\s*([a-zA-Z0-9_#]+)$/);
     if (transMatch) {
@@ -139,6 +179,19 @@ export function parseTM(code: string): { data: TMData; graph: GraphPayload } {
       registerNode(source);
       registerNode(target);
 
+      // Unconditional via -- -> --> or -- * --> or -- always -->
+      if (actionRaw === '->' || actionRaw === '*' || actionRaw.toLowerCase() === 'always') {
+        transitions.push({
+          source,
+          read: '*',
+          target,
+          displayLabel: '',
+          isUnconditional: true,
+          line: lineNum,
+        });
+        return;
+      }
+
       // Support comma-separated symbols on the same line: e.g. "a, b"
       const actionParts = actionRaw.split(',').map(s => s.trim()).filter(Boolean);
 
@@ -146,13 +199,21 @@ export function parseTM(code: string): { data: TMData; graph: GraphPayload } {
         const slashMatch = act.match(/^(.+?)\s*(?:\/|->)\s*(.+)$/);
         let read = act;
         let write: string | undefined = undefined;
+        let displayLabel: string | undefined = undefined;
 
         if (slashMatch) {
           read = slashMatch[1].trim();
           write = slashMatch[2].trim();
+        } else {
+          // Check for tagged label like "# (n=m)" or "I (n>m)"
+          const tagMatch = act.match(/^(\S+)\s+(\(.+\))$/);
+          if (tagMatch) {
+            read = tagMatch[1].trim();
+            displayLabel = act;
+          }
         }
 
-        // Normalize blank representation if written as 'blank', 'B', or '_' or '#'
+        // Normalize blank representation if written as 'blank' or '_'
         if (read.toLowerCase() === 'blank' || read === '_') read = '#';
         if (write && (write.toLowerCase() === 'blank' || write === '_')) write = '#';
 
@@ -161,6 +222,7 @@ export function parseTM(code: string): { data: TMData; graph: GraphPayload } {
           read,
           write: write || read,
           target,
+          displayLabel,
           line: lineNum,
         });
       }
@@ -218,7 +280,21 @@ export function parseTM(code: string): { data: TMData; graph: GraphPayload } {
       };
     }
 
-    // 2. Terminals
+    // 2. Macro block nodes (reference diagram style)
+    const macroInfo = macroNodeMap.get(id);
+    if (macroInfo) {
+      return {
+        id,
+        label: macroInfo.macro,
+        subLabel: id,
+        isStart: id === startState,
+        isAccept: macroInfo.kind === 'macro_accept',
+        shape: 'roundrectangle',
+        kind: macroInfo.kind,
+      };
+    }
+
+    // 3. Terminals
     const term = terminalMap.get(id);
     if (term) {
       return {
@@ -259,15 +335,42 @@ export function parseTM(code: string): { data: TMData; graph: GraphPayload } {
   }
 
   // Edges: Merge parallel transitions between same source and target
-  const edgeGroupMap = new Map<string, { source: string; target: string; labels: string[] }>();
+  const edgeGroupMap = new Map<
+    string,
+    { source: string; target: string; labels: string[]; edgeKind: 'normal' | 'accept' | 'reject' | 'loop' }
+  >();
   for (const t of transitions) {
     const edgeKey = `${t.source}->${t.target}`;
-    const actionLabel = t.write && t.write !== t.read ? `${t.read} / ${t.write}` : t.read;
+    const actionLabel =
+      t.displayLabel !== undefined
+        ? t.displayLabel
+        : t.write && t.write !== t.read
+          ? `${t.read} / ${t.write}`
+          : t.read === '*'
+            ? ''
+            : t.read;
+
+    const targetMacro = macroNodeMap.get(t.target);
+    const targetTerm = terminalMap.get(t.target);
+    let edgeKind: 'normal' | 'accept' | 'reject' | 'loop' = 'normal';
+    if (targetMacro?.kind === 'macro_accept' || targetTerm?.kind === 'EYR') {
+      edgeKind = 'accept';
+    } else if (targetMacro?.kind === 'macro_reject' || targetTerm?.kind === 'ENR') {
+      edgeKind = 'reject';
+    } else if (t.isUnconditional) {
+      edgeKind = 'loop';
+    }
+
     if (!edgeGroupMap.has(edgeKey)) {
-      edgeGroupMap.set(edgeKey, { source: t.source, target: t.target, labels: [actionLabel] });
+      edgeGroupMap.set(edgeKey, {
+        source: t.source,
+        target: t.target,
+        labels: actionLabel ? [actionLabel] : [],
+        edgeKind,
+      });
     } else {
       const grp = edgeGroupMap.get(edgeKey)!;
-      if (!grp.labels.includes(actionLabel)) {
+      if (actionLabel && !grp.labels.includes(actionLabel)) {
         grp.labels.push(actionLabel);
       }
     }
@@ -278,6 +381,7 @@ export function parseTM(code: string): { data: TMData; graph: GraphPayload } {
     source: grp.source,
     target: grp.target,
     label: grp.labels.join(', '),
+    edgeKind: grp.edgeKind,
   }));
 
   // Incoming start arrow to start node
@@ -287,6 +391,7 @@ export function parseTM(code: string): { data: TMData; graph: GraphPayload } {
       source: '__start_indicator__',
       target: startState,
       label: '',
+      edgeKind: 'normal',
     });
   }
 
@@ -295,6 +400,8 @@ export function parseTM(code: string): { data: TMData; graph: GraphPayload } {
       states: finalStates,
       moveNodes: Array.from(moveNodeMap.values()),
       terminals: Array.from(terminalMap.values()),
+      macroNodes: Array.from(macroNodeMap.values()),
+      headStart,
       startState,
       transitions,
       errors,

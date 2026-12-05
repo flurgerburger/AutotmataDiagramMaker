@@ -10,7 +10,12 @@ export interface MinimizedDFA {
   code: string;
 }
 
-export function compileRegexToDFA(regexStr: string, includeDeadState = true): MinimizedDFA {
+export function compileRegexToDFA(
+  regexStr: string,
+  includeDeadState = true,
+  complement = false,
+): MinimizedDFA {
+  const mustIncludeDead = includeDeadState || complement;
   const { nfa } = compileRegexToNFA(regexStr);
   const alphabet = nfa.alphabet;
 
@@ -84,7 +89,7 @@ export function compileRegexToDFA(regexStr: string, includeDeadState = true): Mi
   let deadKey = '__DEAD__';
   let hasDeadState = false;
 
-  if (includeDeadState && alphabet.length > 0) {
+  if (mustIncludeDead && alphabet.length > 0) {
     for (const k of dfaStateKeys) {
       for (const sym of alphabet) {
         if (!rawDfaTransitions.get(k)?.has(sym)) {
@@ -195,7 +200,7 @@ export function compileRegexToDFA(regexStr: string, includeDeadState = true): Mi
   let finalDeadState: string | undefined = undefined;
 
   for (const part of orderedPartitions) {
-    if (part.has(deadKey) && part.size === 1) {
+    if (!complement && part.has(deadKey) && part.size === 1) {
       partitionNameMap.set(part, 'dead');
       finalDeadState = 'dead';
     } else {
@@ -215,11 +220,15 @@ export function compileRegexToDFA(regexStr: string, includeDeadState = true): Mi
   const finalAcceptStates = new Set<string>();
 
   for (const [part, name] of partitionNameMap.entries()) {
+    let isAccept = false;
     for (const k of part) {
       if (k !== deadKey && dfaSets.get(k)?.has(nfa.acceptState)) {
-        finalAcceptStates.add(name);
+        isAccept = true;
         break;
       }
+    }
+    if (complement ? !isAccept : isAccept) {
+      finalAcceptStates.add(name);
     }
   }
 

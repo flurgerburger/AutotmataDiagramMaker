@@ -81,6 +81,27 @@ q1 -- a --> q1
 q1 -- b --> q2
 q2 -- a --> q1
 q2 -- b --> q3
+    q3 -- a --> q1
+q3 -- b --> q0
+`,
+  },
+  {
+    id: 'dfa_not_ending_abb',
+    name: 'Set-Builder: ¬ ends in abb',
+    description: 'Set-builder complement: L = ( w e {a,b}* | such that w does not end in abb ).',
+    expression: 'L = ( w e {a,b}* | such that w does not end in abb )',
+    defaultInput: 'aba',
+    code: `# DFA: L = { w ∈ {a,b}* | w does not end in abb }
+states: q0, q1, q2, q3
+start: q0
+accept: q0, q1, q2
+
+q0 -- a --> q1
+q0 -- b --> q0
+q1 -- a --> q1
+q1 -- b --> q2
+q2 -- a --> q1
+q2 -- b --> q3
 q3 -- a --> q1
 q3 -- b --> q0
 `,
