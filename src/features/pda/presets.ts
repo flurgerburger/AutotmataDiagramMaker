@@ -347,4 +347,203 @@ q0 -- eps, Z0 -> Z0 --> q2
 q1 -- eps, Z0 -> Z0 --> q2
 `,
   },
+  {
+    id: 'pda_an_b2n_ge1',
+    name: 'L = { a^n b^(2n) | n ≥ 1 }',
+    category: 'Additional PDA Templates',
+    description: 'Non-empty a^n b^(2n): requires at least one a and two matching b symbols per a.',
+    expression: 'S -> a S b b | a b b',
+    defaultInput: 'aabbbb',
+    code: `# PDA: L = { a^n b^(2n) | n >= 1 }
+states: q0, q_loop, q_push2, q1, q2
+start: q0
+accept: q2
+
+q0 -- a, Z0 -> AZ0 --> q_push2
+q_loop -- a, A -> AA --> q_push2
+q_push2 -- eps, A -> AA --> q_loop
+
+q_loop -- b, A -> eps --> q1
+q1 -- b, A -> eps --> q1
+q1 -- eps, Z0 -> Z0 --> q2
+`,
+  },
+  {
+    id: 'pda_ai_bj_ck_eq',
+    name: 'L = { a^i b^j c^k | i = j or j = k }',
+    category: 'Additional PDA Templates',
+    description: 'Nondeterministically branches to match i = j (ignoring c^k) or j = k (ignoring a^i).',
+    expression: '',
+    defaultInput: 'aabbc',
+    code: `# PDA: L = { a^i b^j c^k | i = j or j = k }
+states: q0, q_ij_a, q_ij_b, q_ij_c, q_jk_a, q_jk_b, q_jk_c, q_acc
+start: q0
+accept: q_acc
+
+# Branch 1: i = j
+q0 -- eps, Z0 -> Z0 --> q_ij_a
+q_ij_a -- a, Z0 -> AZ0 --> q_ij_a
+q_ij_a -- a, A -> AA --> q_ij_a
+q_ij_a -- b, A -> eps --> q_ij_b
+q_ij_b -- b, A -> eps --> q_ij_b
+q_ij_a -- eps, Z0 -> Z0 --> q_ij_c
+q_ij_b -- eps, Z0 -> Z0 --> q_ij_c
+q_ij_c -- c, Z0 -> Z0 --> q_ij_c
+q_ij_c -- eps, Z0 -> Z0 --> q_acc
+
+# Branch 2: j = k
+q0 -- eps, Z0 -> Z0 --> q_jk_a
+q_jk_a -- a, Z0 -> Z0 --> q_jk_a
+q_jk_a -- eps, Z0 -> Z0 --> q_jk_b
+q_jk_b -- b, Z0 -> BZ0 --> q_jk_b
+q_jk_b -- b, B -> BB --> q_jk_b
+q_jk_b -- c, B -> eps --> q_jk_c
+q_jk_c -- c, B -> eps --> q_jk_c
+q_jk_b -- eps, Z0 -> Z0 --> q_acc
+q_jk_c -- eps, Z0 -> Z0 --> q_acc
+`,
+  },
+  {
+    id: 'pda_na_gt_nb',
+    name: 'L = { w ∈ {a,b}* | n_a(w) > n_b(w) }',
+    category: 'Additional PDA Templates',
+    description: 'Accepts strings over {a, b} with strictly more a symbols than b symbols.',
+    expression: '',
+    defaultInput: 'aabaa',
+    code: `# PDA: n_a(w) > n_b(w)
+states: q0, q_acc
+start: q0
+accept: q_acc
+
+q0 -- a, Z0 -> AZ0 --> q0
+q0 -- a, A -> AA --> q0
+q0 -- a, B -> eps --> q0
+
+q0 -- b, Z0 -> BZ0 --> q0
+q0 -- b, B -> BB --> q0
+q0 -- b, A -> eps --> q0
+
+q0 -- eps, A -> A --> q_acc
+`,
+  },
+  {
+    id: 'pda_even_palindromes',
+    name: 'L = { w ∈ {a,b}* | w = w^R, |w| even }',
+    category: 'Additional PDA Templates',
+    description: 'Even-length palindromes (ww^R) over {a, b}.',
+    expression: 'S -> a S a | b S b | e',
+    defaultInput: 'abba',
+    code: `# PDA: Even-length palindromes (w = w^R, |w| even)
+states: q_push, q_pop, q_acc
+start: q_push
+accept: q_acc
+
+q_push -- a, Z0 -> aZ0 --> q_push
+q_push -- a, a -> aa --> q_push
+q_push -- a, b -> ab --> q_push
+q_push -- b, Z0 -> bZ0 --> q_push
+q_push -- b, a -> ba --> q_push
+q_push -- b, b -> bb --> q_push
+
+q_push -- eps, Z0 -> Z0 --> q_pop
+q_push -- eps, a -> a --> q_pop
+q_push -- eps, b -> b --> q_pop
+
+q_pop -- a, a -> eps --> q_pop
+q_pop -- b, b -> eps --> q_pop
+q_pop -- eps, Z0 -> Z0 --> q_acc
+`,
+  },
+  {
+    id: 'pda_m_eq_n_plus_k',
+    name: 'L = { a^n b^m c^k | m = n + k }',
+    category: 'Additional PDA Templates',
+    description: 'Pushes A for a^n, pops A for b^n then pushes B for b^k, and pops B for c^k.',
+    expression: '',
+    defaultInput: 'aabbbbcc',
+    code: `# PDA: L = { a^n b^m c^k | m = n + k }
+states: q_a, q_b_pop, q_b_push, q_c, q_acc
+start: q_a
+accept: q_acc
+
+q_a -- a, Z0 -> AZ0 --> q_a
+q_a -- a, A -> AA --> q_a
+q_a -- eps, Z0 -> Z0 --> q_b_push
+q_a -- eps, A -> A --> q_b_pop
+
+q_b_pop -- b, A -> eps --> q_b_pop
+q_b_pop -- eps, Z0 -> Z0 --> q_b_push
+
+q_b_push -- b, Z0 -> BZ0 --> q_b_push
+q_b_push -- b, B -> BB --> q_b_push
+q_b_push -- eps, Z0 -> Z0 --> q_c
+q_b_push -- eps, B -> B --> q_c
+
+q_c -- c, B -> eps --> q_c
+q_c -- eps, Z0 -> Z0 --> q_acc
+`,
+  },
+  {
+    id: 'pda_not_tandem_repeat',
+    name: 'L = { w ∈ {a,b}* | w ≠ xx (not tandem) }',
+    category: 'Additional PDA Templates',
+    description: 'Accepts strings NOT of the form xx (either odd length, or AB / BA with mismatched centers).',
+    expression: '',
+    defaultInput: 'ab',
+    code: `# PDA: L = { w ∈ {a, b}* | w != xx }
+states: q0, q_odd0, q_odd1, q_ab_p1, q_ab_m1, q_ab_p2, q_ab_m2, q_ba_p1, q_ba_m1, q_ba_p2, q_ba_m2, q_acc
+start: q0
+accept: q_acc
+
+# Branch 1: Odd length
+q0 -- eps, Z0 -> Z0 --> q_odd0
+q_odd0 -- a, Z0 -> Z0 --> q_odd1
+q_odd0 -- b, Z0 -> Z0 --> q_odd1
+q_odd1 -- a, Z0 -> Z0 --> q_odd0
+q_odd1 -- b, Z0 -> Z0 --> q_odd0
+q_odd1 -- eps, Z0 -> Z0 --> q_acc
+
+# Branch 2: A followed by B (odd with 'a' center, then odd with 'b' center)
+q0 -- eps, Z0 -> Z0 --> q_ab_p1
+q_ab_p1 -- a, Z0 -> XZ0 --> q_ab_p1
+q_ab_p1 -- b, Z0 -> XZ0 --> q_ab_p1
+q_ab_p1 -- a, X -> XX --> q_ab_p1
+q_ab_p1 -- b, X -> XX --> q_ab_p1
+q_ab_p1 -- a, Z0 -> Z0 --> q_ab_m1
+q_ab_p1 -- a, X -> X --> q_ab_m1
+q_ab_m1 -- a, X -> eps --> q_ab_m1
+q_ab_m1 -- b, X -> eps --> q_ab_m1
+q_ab_m1 -- eps, Z0 -> Z0 --> q_ab_p2
+q_ab_p2 -- a, Z0 -> XZ0 --> q_ab_p2
+q_ab_p2 -- b, Z0 -> XZ0 --> q_ab_p2
+q_ab_p2 -- a, X -> XX --> q_ab_p2
+q_ab_p2 -- b, X -> XX --> q_ab_p2
+q_ab_p2 -- b, Z0 -> Z0 --> q_ab_m2
+q_ab_p2 -- b, X -> X --> q_ab_m2
+q_ab_m2 -- a, X -> eps --> q_ab_m2
+q_ab_m2 -- b, X -> eps --> q_ab_m2
+q_ab_m2 -- eps, Z0 -> Z0 --> q_acc
+
+# Branch 3: B followed by A (odd with 'b' center, then odd with 'a' center)
+q0 -- eps, Z0 -> Z0 --> q_ba_p1
+q_ba_p1 -- a, Z0 -> XZ0 --> q_ba_p1
+q_ba_p1 -- b, Z0 -> XZ0 --> q_ba_p1
+q_ba_p1 -- a, X -> XX --> q_ba_p1
+q_ba_p1 -- b, X -> XX --> q_ba_p1
+q_ba_p1 -- b, Z0 -> Z0 --> q_ba_m1
+q_ba_p1 -- b, X -> X --> q_ba_m1
+q_ba_m1 -- a, X -> eps --> q_ba_m1
+q_ba_m1 -- b, X -> eps --> q_ba_m1
+q_ba_m1 -- eps, Z0 -> Z0 --> q_ba_p2
+q_ba_p2 -- a, Z0 -> XZ0 --> q_ba_p2
+q_ba_p2 -- b, Z0 -> XZ0 --> q_ba_p2
+q_ba_p2 -- a, X -> XX --> q_ba_p2
+q_ba_p2 -- b, X -> XX --> q_ba_p2
+q_ba_p2 -- a, Z0 -> Z0 --> q_ba_m2
+q_ba_p2 -- a, X -> X --> q_ba_m2
+q_ba_m2 -- a, X -> eps --> q_ba_m2
+q_ba_m2 -- b, X -> eps --> q_ba_m2
+q_ba_m2 -- eps, Z0 -> Z0 --> q_acc
+`,
+  },
 ];

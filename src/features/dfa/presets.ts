@@ -106,4 +106,87 @@ q3 -- a --> q1
 q3 -- b --> q0
 `,
   },
+  {
+    id: 'dfa_length_3',
+    name: 'L = { w ∈ {a,b}* | |w| = 3 }',
+    category: 'Formal Languages',
+    description: 'Accepts strings over {a, b} of exact length 3.',
+    expression: '(a+b)(a+b)(a+b)',
+    defaultInput: 'aba',
+    code: `# DFA: L = { w ∈ {a, b}* | |w| = 3 }
+states: q0, q1, q2, q3, dead
+start: q0
+accept: q3
+
+q0 -- a, b --> q1
+q1 -- a, b --> q2
+q2 -- a, b --> q3
+q3 -- a, b --> dead
+dead -- a, b --> dead
+`,
+  },
+  {
+    id: 'dfa_starts_a_ends_b',
+    name: 'L = { w ∈ {a,b}* | starts with a, ends with b }',
+    category: 'Formal Languages',
+    description: 'Accepts strings over {a, b} that begin with "a" and end with "b".',
+    expression: 'a(a+b)*b',
+    defaultInput: 'aab',
+    code: `# DFA: L = { w ∈ {a, b}* | w starts with 'a' and ends with 'b' }
+states: q0, q1, q2, dead
+start: q0
+accept: q2
+
+q0 -- a --> q1
+q0 -- b --> dead
+q1 -- a --> q1
+q1 -- b --> q2
+q2 -- a --> q1
+q2 -- b --> q2
+dead -- a, b --> dead
+`,
+  },
+  {
+    id: 'dfa_contains_101',
+    name: 'L = { w ∈ {0,1}* | contains "101" }',
+    category: 'Formal Languages',
+    description: 'Accepts binary strings containing the substring "101".',
+    expression: '(0+1)*101(0+1)*',
+    defaultInput: '01011',
+    code: `# DFA: L = { w ∈ {0, 1}* | w contains "101" }
+states: q0, q1, q2, q3
+start: q0
+accept: q3
+
+q0 -- 0 --> q0
+q0 -- 1 --> q1
+q1 -- 0 --> q2
+q1 -- 1 --> q1
+q2 -- 0 --> q0
+q2 -- 1 --> q3
+q3 -- 0, 1 --> q3
+`,
+  },
+  {
+    id: 'dfa_even_a_odd_b',
+    name: 'L = { w ∈ {a,b}* | n_a(w) even, n_b(w) odd }',
+    category: 'Formal Languages',
+    description: 'Product DFA tracking parity of a-count and b-count.',
+    expression: '',
+    defaultInput: 'aab',
+    code: `# DFA: L = { w ∈ {a, b}* | n_a(w) is even and n_b(w) is odd }
+states: q_ee, q_eo, q_oe, q_oo
+start: q_ee
+accept: q_eo
+
+q_ee -- a --> q_oe
+q_ee -- b --> q_eo
+q_eo -- a --> q_oo
+q_eo -- b --> q_ee
+q_oe -- a --> q_ee
+q_oe -- b --> q_oo
+q_oo -- a --> q_eo
+q_oo -- b --> q_oe
+`,
+  },
 ];

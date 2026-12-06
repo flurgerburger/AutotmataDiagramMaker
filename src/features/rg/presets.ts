@@ -92,4 +92,134 @@ B->B1
 B->e
 `,
   },
+  {
+    id: 'rg_an_bm_n1',
+    name: 'L = { a^n b^m | n ≥ 1, m ≥ 0 }',
+    category: 'Formal Languages',
+    description: 'Right-linear grammar for one or more "a"s followed by zero or more "b"s.',
+    expression: 'aa*b*',
+    defaultInput: 'aab',
+    code: `# RG: L = { a^n b^m | n >= 1, m >= 0 }
+start: S
+
+S->aA
+A->aA
+A->bB
+A->e
+B->bB
+B->e
+`,
+  },
+  {
+    id: 'rg_no_consecutive_11',
+    name: 'L = { w ∈ {0,1}* | no consecutive 1s }',
+    category: 'Formal Languages',
+    description: 'Right-linear grammar forbidding "11" in binary strings.',
+    expression: '(0+10)*(1+ε)',
+    defaultInput: '01010',
+    code: `# RG: L = { w ∈ {0, 1}* | no two consecutive 1s }
+start: S
+
+S->0S
+S->1A
+S->e
+A->0S
+A->e
+`,
+  },
+  {
+    id: 'rg_an_b_am_even',
+    name: 'L = { a^n b a^m | n + m is even }',
+    category: 'Formal Languages',
+    description: 'Tracks parity of a-count across a single separator "b".',
+    expression: '',
+    defaultInput: 'aabaa',
+    code: `# RG: L = { a^n b a^m | n, m >= 0 and n + m is even }
+start: S
+
+S->aO
+S->bE
+O->aS
+O->bD
+E->aD
+E->e
+D->aE
+`,
+  },
+  {
+    id: 'rg_len_mod3_1',
+    name: 'L = { w ∈ {a,b}* | |w| mod 3 = 1 }',
+    category: 'Formal Languages',
+    description: 'Accepts strings over {a, b} whose length leaves remainder 1 modulo 3.',
+    expression: '(a+b)((a+b)(a+b)(a+b))*',
+    defaultInput: 'abba',
+    code: `# RG: L = { w ∈ {a, b}* | |w| mod 3 = 1 }
+start: S
+
+S->aA
+S->bA
+A->aB
+A->bB
+A->e
+B->aS
+B->bS
+`,
+  },
+  {
+    id: 'rg_starts_10_ends_01',
+    name: 'L = { w ∈ {0,1}* | starts 10, ends 01 }',
+    category: 'Formal Languages',
+    description: 'Binary strings beginning with "10" and ending with "01".',
+    expression: '10(0+1)*01',
+    defaultInput: '10101',
+    code: `# RG: L = { w ∈ {0, 1}* | begins with "10" and ends with "01" }
+start: S
+
+S->1A
+A->0B
+B->0B
+B->1B
+B->0C
+C->1
+`,
+  },
+  {
+    id: 'rg_a_followed_by_b',
+    name: 'L = { w ∈ {a,b}* | every a followed by b }',
+    category: 'Formal Languages',
+    description: 'Every "a" is immediately followed by at least one "b".',
+    expression: '(b+ab)*',
+    defaultInput: 'bbabb',
+    code: `# RG: L = { w ∈ {a, b}* | every 'a' is followed by at least one 'b' }
+start: S
+
+S->bS
+S->aA
+S->e
+A->bS
+`,
+  },
+  {
+    id: 'rg_an_bm_ck_odd_even',
+    name: 'L = { a^n b^m c^k | n odd, m even }',
+    category: 'Formal Languages',
+    description: 'Right-linear grammar with odd count of a, even count of b, and any count of c.',
+    expression: 'a(aa)*(bb)*c*',
+    defaultInput: 'abbcc',
+    code: `# RG: L = { a^n b^m c^k | n odd, m even, k >= 0 }
+start: S
+
+S->aA
+A->aS
+A->bD
+A->cC
+A->e
+D->bE
+E->bD
+E->cC
+E->e
+C->cC
+C->e
+`,
+  },
 ];

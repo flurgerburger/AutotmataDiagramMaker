@@ -94,4 +94,92 @@ q_b -- b --> q_b
 q_b -- a --> q_b_acc
 `,
   },
+  {
+    id: 'nfa_second_to_last_a',
+    name: 'L = { w ∈ {a,b}* | 2nd-to-last is a }',
+    category: 'Formal Languages',
+    description: 'NFA guessing when it is 2 symbols from the end with "a" followed by a/b.',
+    expression: '(a+b)*a(a+b)',
+    defaultInput: 'bab',
+    code: `# NFA: Second-to-last symbol is 'a'
+states: q0, q1, q2
+start: q0
+accept: q2
+
+q0 -- a, b --> q0
+q0 -- a --> q1
+q1 -- a, b --> q2
+`,
+  },
+  {
+    id: 'nfa_ends_00_or_11',
+    name: 'L = { w ∈ {0,1}* | ends with 00 or 11 }',
+    category: 'Formal Languages',
+    description: 'NFA branching nondeterministically to match suffix "00" or "11".',
+    expression: '(0+1)*(00+11)',
+    defaultInput: '0100',
+    code: `# NFA: Ends with "00" or "11"
+states: q0, q_0a, q_1a, q_acc
+start: q0
+accept: q_acc
+
+q0 -- 0, 1 --> q0
+q0 -- 0 --> q_0a
+q_0a -- 0 --> q_acc
+q0 -- 1 --> q_1a
+q_1a -- 1 --> q_acc
+`,
+  },
+  {
+    id: 'nfa_symbol_not_at_end',
+    name: 'L = { w ∈ {a,b,c}* | symbol not at end }',
+    category: 'Formal Languages',
+    description: 'Accepts strings containing at least one symbol that differs from the final symbol.',
+    expression: '',
+    defaultInput: 'abbc',
+    code: `# NFA: Contains at least one symbol not appearing at the end of w
+states: q0, qa, qb, qc, q_acc
+start: q0
+accept: q_acc
+
+q0 -- a, b, c --> q0
+q0 -- a --> qa
+q0 -- b --> qb
+q0 -- c --> qc
+
+qa -- a, b, c --> qa
+qa -- b, c --> q_acc
+
+qb -- a, b, c --> qb
+qb -- a, c --> q_acc
+
+qc -- a, b, c --> qc
+qc -- a, b --> q_acc
+`,
+  },
+  {
+    id: 'nfa_ab_n_union_aba_n',
+    name: 'L = { (ab)^n ∪ (aba)^n | n ≥ 1 }',
+    category: 'Formal Languages',
+    description: 'Union of repeated "ab" blocks or repeated "aba" blocks (n >= 1).',
+    expression: 'ab(ab)* + aba(aba)*',
+    defaultInput: 'abaaba',
+    code: `# ε-NFA: L = { (ab)^n ∪ (aba)^n | n >= 1 }
+states: q0, q_ab1, q_ab2, q_aba1, q_aba2, q_aba3
+start: q0
+accept: q_ab2, q_aba3
+
+q0 -- eps --> q_ab1
+q0 -- eps --> q_aba1
+
+q_ab1 -- a --> q_ab2_mid
+q_ab2_mid -- b --> q_ab2
+q_ab2 -- a --> q_ab2_mid
+
+q_aba1 -- a --> q_aba2
+q_aba2 -- b --> q_aba3_mid
+q_aba3_mid -- a --> q_aba3
+q_aba3 -- a --> q_aba2
+`,
+  },
 ];

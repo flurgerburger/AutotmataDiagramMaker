@@ -233,3 +233,66 @@ export function executeMacroSequence(
     summary: `Executed macro [${macro}] -> head at ${tape.head} ('${tape.cells[tape.head]}')`,
   };
 }
+
+export interface MacroDefinitionItem {
+  token: string;
+  description: string;
+}
+
+const SKIP_STANDARD_MACROS = new Set(['L', 'R', 'L_#', 'L#', 'R_#', 'R#', 'E', '(Y)', '(N)', 'Y_TERM', 'N_TERM']);
+
+/**
+ * Extract human-readable definitions for custom/specific shorthand macros
+ * (e.g. R_c, L_X, R_#^2, S_L, S_R, C) while skipping standard L, R, L_#, R_#, E.
+ */
+export function extractCustomMacroDefinitions(macroStrings: string[]): MacroDefinitionItem[] {
+  const seen = new Set<string>();
+  const defs: MacroDefinitionItem[] = [];
+
+  for (const raw of macroStrings) {
+    for (const tok of tokenizeMacro(raw)) {
+      if (seen.has(tok) || SKIP_STANDARD_MACROS.has(tok)) continue;
+
+      if (tok === 'S_L') {
+        seen.add(tok);
+        defs.push({ token: tok, description: 'Shift tape block 1 cell left' });
+        continue;
+      }
+      if (tok === 'S_R') {
+        seen.add(tok);
+        defs.push({ token: tok, description: 'Shift tape block 1 cell right' });
+        continue;
+      }
+      if (tok === 'C') {
+        seen.add(tok);
+        defs.push({ token: tok, description: "Copy symbol/segment to next blank '#'" });
+        continue;
+      }
+
+      const scanMatch = tok.match(/^([LR])_?(.+?)(?:\^(\d+))?$/);
+      if (scanMatch) {
+        const dirWord = scanMatch[1] === 'L' ? 'left' : 'right';
+        const target = scanMatch[2];
+        const count = scanMatch[3] ? parseInt(scanMatch[3], 10) : 1;
+
+        // Skip plain L_# / R_# (count === 1 and target === '#')
+        if (target === '#' && count === 1) continue;
+
+        seen.add(tok);
+        if (target === '#') {
+          defs.push({
+            token: tok,
+            description: `Scan ${dirWord} until the ${count}${count === 2 ? 'nd' : count === 3 ? 'rd' : 'th'} '#' blank`,
+          });
+        } else {
+          defs.push({
+            token: tok,
+            description: `Scan ${dirWord} until '${target}' (stops safely at '#')`,
+          });
+        }
+      }
+    }
+  }
+
+  return defs;
+}

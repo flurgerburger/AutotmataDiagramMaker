@@ -5,6 +5,7 @@ import dagre from 'cytoscape-dagre';
 import { GraphPayload } from '../../types';
 import { getCytoscapeStylesheet } from './cytoscapeStyles';
 import { exportCytoscapeToSvg } from '../../utils/exportSvg';
+import { extractCustomMacroDefinitions } from '../../features/tm/macros';
 import CanvasControls from './CanvasControls';
 
 // Register dagre layout plugin once
@@ -31,6 +32,15 @@ export default function DiagramCanvas({
   const cyRef = useRef<cytoscape.Core | null>(null);
   const [isTransparent, setIsTransparent] = useState(false);
   const [zoomLevel, setZoomLevel] = useState<number>(100);
+  const [showMacroDefs, setShowMacroDefs] = useState<boolean>(true);
+
+  const customMacroDefs = React.useMemo(() => {
+    if (modelType !== 'tm') return [];
+    const macroLabels = graph.nodes
+      .filter(n => n.kind && n.kind.startsWith('macro'))
+      .map(n => n.label);
+    return extractCustomMacroDefinitions(macroLabels);
+  }, [modelType, graph.nodes]);
 
   // Initialize and update Cytoscape instance
   useEffect(() => {
@@ -147,14 +157,15 @@ export default function DiagramCanvas({
   const runAutoLayout = () => {
     if (!cyRef.current) return;
     const isTree = modelType === 'cfg';
+    const isTM = modelType === 'tm';
 
     const layout = cyRef.current.layout({
       name: 'dagre',
       // @ts-ignore
       rankDir: isTree ? 'TB' : 'LR',
-      nodeSep: isTree ? 40 : 60,
-      rankSep: isTree ? 60 : 80,
-      edgeSep: 25,
+      nodeSep: isTree ? 40 : isTM ? 70 : 60,
+      rankSep: isTree ? 60 : isTM ? 95 : 80,
+      edgeSep: isTM ? 35 : 25,
       animate: true,
       animationDuration: 350,
       padding: 50,
@@ -252,6 +263,33 @@ export default function DiagramCanvas({
         ref={containerRef}
         className="w-full flex-1 cytoscape-canvas cursor-grab active:cursor-grabbing"
       />
+
+      {/* Custom Shorthand Macro Definitions Legend (TM only, skips R_#, L_#, E) */}
+      {modelType === 'tm' && customMacroDefs.length > 0 && (
+        <div className="absolute bottom-8 left-3 z-10 max-w-[280px] sm:max-w-xs">
+          <div className="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl shadow-lg overflow-hidden">
+            <button
+              onClick={() => setShowMacroDefs(v => !v)}
+              className="w-full flex items-center justify-between px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300 bg-slate-800/80 hover:bg-slate-800 transition"
+            >
+              <span>Macro Definitions ({customMacroDefs.length})</span>
+              <span className="text-slate-400 font-mono">{showMacroDefs ? '−' : '+'}</span>
+            </button>
+            {showMacroDefs && (
+              <div className="px-3 py-2 space-y-1 max-h-36 overflow-y-auto text-[11px]">
+                {customMacroDefs.map(item => (
+                  <div key={item.token} className="flex items-start space-x-2">
+                    <code className="px-1.5 py-0.5 rounded bg-amber-950/70 border border-amber-700/60 text-amber-200 font-mono text-[10px] shrink-0">
+                      {item.token}
+                    </code>
+                    <span className="text-slate-300 leading-tight">{item.description}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Canvas Watermark / Hint */}
       <div className="absolute bottom-2 right-4 text-[11px] font-mono text-slate-500 pointer-events-none opacity-60">
