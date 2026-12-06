@@ -231,6 +231,28 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
       },
     },
 
+    // TM Macro Halt Terminal: e.g. HALT (teal/cyan)
+    {
+      selector: 'node[kind = "macro_halt"]',
+      style: {
+        'shape': 'roundrectangle',
+        'width': 'label',
+        'height': '42px',
+        'padding': '14px',
+        'text-max-width': '240px',
+        'text-wrap': 'none',
+        'border-style': 'solid',
+        'border-color': '#14b8a6',
+        'border-width': '2.5px',
+        'background-color': isDark ? '#134e4a' : '#f0fdfa',
+        'color': isDark ? '#ccfbf1' : '#115e59',
+        'font-family': 'Fira Code, monospace',
+        'font-size': '14px',
+        'font-weight': 700,
+        'label': 'data(label)',
+      },
+    },
+
     // CFG Terminal leaf node
     {
       selector: 'node[kind = "terminal"]',
@@ -336,9 +358,10 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
       style: {
         'line-color': '#f59e0b',
         'target-arrow-color': '#f59e0b',
-        'curve-style': 'unbundled-bezier',
-        'control-point-distances': [-85],
-        'control-point-weights': [0.5],
+        'curve-style': 'taxi',
+        'taxi-direction': 'vertical',
+        'taxi-turn': '-55px',
+        'taxi-radius': 12,
       },
     },
 

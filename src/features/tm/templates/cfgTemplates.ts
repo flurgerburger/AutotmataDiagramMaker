@@ -11,7 +11,7 @@ export const tmCfgTemplates: Preset[] = [
     code: `# TM [A. CFG]: a^n b^n — Classic CFL Matcher
 start: n0
 
-n0: L
+n0: L_#
 n1: R
 n2: X R_b
 n3: Y L_X
@@ -38,7 +38,7 @@ n3 --> n1
     code: `# TM [A. CFG]: a^n b^(2n) — Double-Tap b
 start: n0
 
-n0: L
+n0: L_#
 n1: R
 n2: X R_b
 n3: Y R
@@ -70,7 +70,7 @@ n4 --> n1
     code: `# TM [A. CFG]: a^n c^m b^n — EXAM BUG FIXED (#4)
 start: n0
 
-n0: L
+n0: L_#
 n1: R
 n2: X R_b
 n3: Y L_X
@@ -98,7 +98,7 @@ n3 --> n1
     code: `# TM [A. CFG]: Palindromes over {a, b} (w == w^R)
 start: n0
 
-n0: L
+n0: L_#
 n1: R
 n2: # R_# L
 n3: # R_# L
@@ -129,7 +129,7 @@ n4 --> n1
     code: `# TM [A. CFG]: Equal a's & b's (#_a(w) = #_b(w), Any Order)
 start: n0
 
-n0: L
+n0: L_#
 n1: R
 n2: X R_b
 n3: X R_a
@@ -159,7 +159,7 @@ n4 --> n1
     code: `# TM [A. CFG]: a^n b^m (n > m — Strictly More a's than b's)
 start: n0
 
-n0: L
+n0: L_#
 n1: R
 n2: X R_b
 n3: Y L_X

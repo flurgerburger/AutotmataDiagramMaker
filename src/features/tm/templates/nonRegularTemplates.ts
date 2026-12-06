@@ -10,7 +10,7 @@ function buildThreeBlockMacroCode(
   const lines: string[] = [`# TM [B. Non-Regular & 3-Block]: ${title}`];
   if (note) lines.push(`# ${note}`);
 
-  lines.push('start: n0', '', 'n0: L', 'n1: R');
+  lines.push('start: n0', '', 'n0: L_#', 'n1: R');
 
   // Case 1: Skip a (a^m b^p c^q)
   if (aMult === 0) {

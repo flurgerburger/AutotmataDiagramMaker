@@ -93,6 +93,21 @@ export function simulateTM(tm: TMData, inputString: string, maxSteps = 250): Sim
         });
         return steps;
       }
+      if (initRes.outcome === 'halted') {
+        steps.push({
+          stepIndex: 0,
+          activeStates: [currentState],
+          remainingInput: '',
+          consumedInput: inputString,
+          currentSymbol: tapeCells[head] ?? blankSym,
+          status: 'halted',
+          message: `Executed [${startMacro.macro}] -> HALT (Output on tape).`,
+          tape: { cells: [...tapeCells], head },
+          tmDirection: initRes.direction,
+          isErased: initRes.erased,
+        });
+        return steps;
+      }
       if (initRes.outcome === 'rejected') {
         steps.push({
           stepIndex: 0,
@@ -178,6 +193,22 @@ export function simulateTM(tm: TMData, inputString: string, maxSteps = 250): Sim
             lastTraversedEdgeId: `edge_${currentState}->${nextState}`,
             status: 'accepted',
             message: `Entered [${nextMacro.macro}] -> STRING ACCEPTED!`,
+            tape: { cells: [...tapeCells], head },
+            tmDirection: res.direction,
+            isErased: res.erased,
+          });
+          return steps;
+        }
+        if (res.outcome === 'halted') {
+          steps.push({
+            stepIndex: stepCount,
+            activeStates: [nextState],
+            remainingInput: '',
+            consumedInput: inputString,
+            currentSymbol: tapeCells[head] ?? blankSym,
+            lastTraversedEdgeId: `edge_${currentState}->${nextState}`,
+            status: 'halted',
+            message: `Entered [${nextMacro.macro}] -> HALT (Output on tape).`,
             tape: { cells: [...tapeCells], head },
             tmDirection: res.direction,
             isErased: res.erased,

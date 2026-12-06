@@ -13,7 +13,7 @@ export interface NodeData {
   isStart?: boolean;
   isAccept?: boolean;
   shape?: 'ellipse' | 'round-rectangle' | 'diamond' | 'rectangle' | 'roundrectangle';
-  kind?: 'normal' | 'L' | 'R' | 'EYR' | 'ENR' | 'nonterminal' | 'terminal' | 'start_split' | 'macro' | 'macro_action' | 'macro_accept' | 'macro_reject';
+  kind?: 'normal' | 'L' | 'R' | 'EYR' | 'ENR' | 'nonterminal' | 'terminal' | 'start_split' | 'macro' | 'macro_action' | 'macro_accept' | 'macro_reject' | 'macro_halt';
   subLabel?: string;
   splitLeft?: string;
   splitRight?: string;
@@ -85,7 +85,7 @@ export interface TMData {
   states: string[];    // list of all state IDs
   moveNodes: Array<{ id: string; direction: 'L' | 'R'; label: string }>;
   terminals: Array<{ id: string; kind: 'EYR' | 'ENR'; label: string }>;
-  macroNodes?: Array<{ id: string; macro: string; kind: 'macro' | 'macro_action' | 'macro_accept' | 'macro_reject' }>;
+  macroNodes?: Array<{ id: string; macro: string; kind: 'macro' | 'macro_action' | 'macro_accept' | 'macro_reject' | 'macro_halt' }>;
   headStart?: 'left' | 'right_end';
   startState: string;
   transitions: TMTransition[];

@@ -5,7 +5,8 @@ import dagre from 'cytoscape-dagre';
 import { GraphPayload } from '../../types';
 import { getCytoscapeStylesheet } from './cytoscapeStyles';
 import { exportCytoscapeToSvg } from '../../utils/exportSvg';
-import { extractCustomMacroDefinitions } from '../../features/tm/macros';
+import { buildMacroSubDiagram, extractCustomMacroDefinitions } from '../../features/tm/macros';
+import { parseTM } from '../../features/tm/parser';
 import CanvasControls from './CanvasControls';
 
 // Register dagre layout plugin once
@@ -33,6 +34,43 @@ export default function DiagramCanvas({
   const [isTransparent, setIsTransparent] = useState(false);
   const [zoomLevel, setZoomLevel] = useState<number>(100);
   const [showMacroDefs, setShowMacroDefs] = useState<boolean>(true);
+  const [inspectedMacro, setInspectedMacro] = useState<string | null>(null);
+  const macroCyRef = useRef<HTMLDivElement>(null);
+  const macroCyInstance = useRef<cytoscape.Core | null>(null);
+
+  const inspectedMacroData = React.useMemo(() => {
+    if (!inspectedMacro) return null;
+    const sub = buildMacroSubDiagram(inspectedMacro);
+    const parsed = parseTM(sub.code);
+    return { ...sub, graph: parsed.graph };
+  }, [inspectedMacro]);
+
+  useEffect(() => {
+    if (!inspectedMacroData || !macroCyRef.current) return;
+    const elements: cytoscape.ElementDefinition[] = [
+      ...inspectedMacroData.graph.nodes.map(n => ({
+        data: { id: n.id, label: n.label, isStart: n.isStart, isAccept: n.isAccept, shape: n.shape || 'roundrectangle', kind: n.kind || 'macro' },
+      })),
+      ...inspectedMacroData.graph.edges.map(e => ({
+        data: { id: e.id, source: e.source, target: e.target, label: e.label, edgeKind: e.edgeKind || 'normal' },
+      })),
+    ];
+    if (macroCyInstance.current) {
+      macroCyInstance.current.destroy();
+    }
+    const cy = cytoscape({
+      container: macroCyRef.current,
+      elements,
+      style: getCytoscapeStylesheet(isDark),
+      wheelSensitivity: 0.25,
+    });
+    cy.layout({ name: 'dagre', rankDir: 'LR', nodeSep: 70, rankSep: 90, padding: 30 } as any).run();
+    macroCyInstance.current = cy;
+    return () => {
+      cy.destroy();
+      macroCyInstance.current = null;
+    };
+  }, [inspectedMacroData, isDark]);
 
   const customMacroDefs = React.useMemo(() => {
     if (modelType !== 'tm') return [];
@@ -163,9 +201,11 @@ export default function DiagramCanvas({
       name: 'dagre',
       // @ts-ignore
       rankDir: isTree ? 'TB' : 'LR',
-      nodeSep: isTree ? 40 : isTM ? 70 : 60,
-      rankSep: isTree ? 60 : isTM ? 95 : 80,
-      edgeSep: isTM ? 35 : 25,
+      ranker: isTM ? 'network-simplex' : undefined,
+      acyclicer: isTM ? 'greedy' : undefined,
+      nodeSep: isTree ? 40 : isTM ? 85 : 60,
+      rankSep: isTree ? 60 : isTM ? 105 : 80,
+      edgeSep: isTM ? 45 : 25,
       animate: true,
       animationDuration: 350,
       padding: 50,
@@ -276,17 +316,53 @@ export default function DiagramCanvas({
               <span className="text-slate-400 font-mono">{showMacroDefs ? '−' : '+'}</span>
             </button>
             {showMacroDefs && (
-              <div className="px-3 py-2 space-y-1 max-h-36 overflow-y-auto text-[11px]">
+              <div className="px-2.5 py-2 space-y-1 max-h-40 overflow-y-auto text-[11px]">
                 {customMacroDefs.map(item => (
-                  <div key={item.token} className="flex items-start space-x-2">
-                    <code className="px-1.5 py-0.5 rounded bg-amber-950/70 border border-amber-700/60 text-amber-200 font-mono text-[10px] shrink-0">
+                  <button
+                    key={item.token}
+                    onClick={() => setInspectedMacro(item.token)}
+                    title={`Click to open ${item.token} Turing Machine diagram`}
+                    className="w-full text-left flex items-start space-x-2 p-1 rounded-lg hover:bg-slate-800/90 transition group"
+                  >
+                    <code className="px-1.5 py-0.5 rounded bg-amber-950/70 border border-amber-700/60 text-amber-200 group-hover:border-amber-400 font-mono text-[10px] shrink-0">
                       {item.token}
                     </code>
-                    <span className="text-slate-300 leading-tight">{item.description}</span>
-                  </div>
+                    <span className="text-slate-300 group-hover:text-white leading-tight flex-1">{item.description}</span>
+                    <span className="text-[9px] text-amber-400/80 font-mono shrink-0 self-center">TM →</span>
+                  </button>
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Macro Sub-Diagram Modal */}
+      {inspectedMacroData && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          onClick={() => setInspectedMacro(null)}
+        >
+          <div
+            className="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 bg-slate-800/90 border-b border-slate-700">
+              <div>
+                <h3 className="text-sm font-bold text-amber-300 font-mono">{inspectedMacroData.title}</h3>
+                <p className="text-xs text-slate-400 mt-0.5">{inspectedMacroData.description}</p>
+              </div>
+              <button
+                onClick={() => setInspectedMacro(null)}
+                className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 transition"
+              >
+                Close
+              </button>
+            </div>
+            <div ref={macroCyRef} className="w-full h-64 bg-slate-950" />
+            <div className="px-4 py-2.5 bg-slate-950/90 border-t border-slate-800 text-[11px] font-mono text-slate-400 whitespace-pre-wrap">
+              {inspectedMacroData.code.trim()}
+            </div>
           </div>
         </div>
       )}

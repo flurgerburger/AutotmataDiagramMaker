@@ -13,7 +13,7 @@
  *   <sym>            - write literal symbol (e.g. '#', 'I', '0', '1', 'X', 'Y')
  */
 
-export type MacroNodeKind = 'macro' | 'macro_action' | 'macro_accept' | 'macro_reject';
+export type MacroNodeKind = 'macro' | 'macro_action' | 'macro_accept' | 'macro_reject' | 'macro_halt';
 
 export interface TapeState {
   cells: string[];
@@ -23,7 +23,7 @@ export interface TapeState {
 export interface MacroExecResult {
   tape: TapeState;
   direction: 'L' | 'R' | null;
-  outcome: 'accepted' | 'rejected' | null;
+  outcome: 'accepted' | 'rejected' | 'halted' | null;
   erased: boolean;
   summary: string;
 }
@@ -40,6 +40,7 @@ export function registerMacroHandler(token: string, handler: CustomMacroHandler)
 export function classifyMacroNode(macro: string): MacroNodeKind {
   if (/\(Y\)/i.test(macro)) return 'macro_accept';
   if (/\(N\)/i.test(macro)) return 'macro_reject';
+  if (/\bHALT\b/i.test(macro)) return 'macro_halt';
   if (/\b(S_L|S_R|C|E)\b/.test(macro)) return 'macro_action';
   return 'macro';
 }
@@ -87,14 +88,16 @@ function scanUntil(
   const maxScan = Math.max(tape.cells.length + 10, 64);
   for (let c = 0; c < count; c++) {
     let steps = 0;
+    let prevBlank = false;
     do {
       if (dir === 'L') stepLeft(tape, blank);
       else stepRight(tape, blank);
       steps++;
       const cur = tape.cells[tape.head] ?? blank;
       if (cur === target) break;
-      // Safety stop if scanning for non-blank and we hit outer blank boundary
-      if (target !== blank && cur === blank && steps > 1) break;
+      // Safety stop only on outer double-blank '##' boundary so single '#' dividers can be crossed
+      if (target !== blank && cur === blank && prevBlank && steps > 1) break;
+      prevBlank = cur === blank;
     } while (steps < maxScan);
   }
 }
@@ -163,7 +166,7 @@ export function executeMacroSequence(
 
   const tokens = tokenizeMacro(macro);
   let lastDir: 'L' | 'R' | null = null;
-  let outcome: 'accepted' | 'rejected' | null = null;
+  let outcome: 'accepted' | 'rejected' | 'halted' | null = null;
   let erased = false;
 
   for (const tok of tokens) {
@@ -178,6 +181,10 @@ export function executeMacroSequence(
     }
     if (tok === '(N)' || tok === 'N_TERM') {
       outcome = 'rejected';
+      continue;
+    }
+    if (tok.toUpperCase() === 'HALT') {
+      outcome = 'halted';
       continue;
     }
     if (tok === 'E') {
@@ -239,11 +246,11 @@ export interface MacroDefinitionItem {
   description: string;
 }
 
-const SKIP_STANDARD_MACROS = new Set(['L', 'R', 'L_#', 'L#', 'R_#', 'R#', 'E', '(Y)', '(N)', 'Y_TERM', 'N_TERM']);
+const SKIP_STANDARD_MACROS = new Set(['L', 'R', 'L_#', 'L#', 'R_#', 'R#', 'E', '(Y)', '(N)', 'HALT', 'Y_TERM', 'N_TERM']);
 
 /**
  * Extract human-readable definitions for custom/specific shorthand macros
- * (e.g. R_c, L_X, R_#^2, S_L, S_R, C) while skipping standard L, R, L_#, R_#, E.
+ * (e.g. R_c, L_X, S_L, S_R, C) while skipping E and ALL variants of R_# / L_# / L / R.
  */
 export function extractCustomMacroDefinitions(macroStrings: string[]): MacroDefinitionItem[] {
   const seen = new Set<string>();
@@ -273,26 +280,105 @@ export function extractCustomMacroDefinitions(macroStrings: string[]): MacroDefi
       if (scanMatch) {
         const dirWord = scanMatch[1] === 'L' ? 'left' : 'right';
         const target = scanMatch[2];
-        const count = scanMatch[3] ? parseInt(scanMatch[3], 10) : 1;
 
-        // Skip plain L_# / R_# (count === 1 and target === '#')
-        if (target === '#' && count === 1) continue;
+        // Skip ALL variants of L_# and R_# (e.g. R_#, L_#, R_#^2, L_#^2)
+        if (target === '#') continue;
 
         seen.add(tok);
-        if (target === '#') {
-          defs.push({
-            token: tok,
-            description: `Scan ${dirWord} until the ${count}${count === 2 ? 'nd' : count === 3 ? 'rd' : 'th'} '#' blank`,
-          });
-        } else {
-          defs.push({
-            token: tok,
-            description: `Scan ${dirWord} until '${target}' (stops safely at '#')`,
-          });
-        }
+        defs.push({
+          token: tok,
+          description: `Scan ${dirWord} until '${target}' (stops safely at '#')`,
+        });
       }
     }
   }
 
   return defs;
+}
+
+/** Build an inspectable Turing Machine sub-diagram for a custom shorthand macro */
+export function buildMacroSubDiagram(token: string): {
+  title: string;
+  description: string;
+  code: string;
+} {
+  if (token === 'S_L') {
+    return {
+      title: 'Macro Definition: S_L (Shift Left)',
+      description: 'Shifts the non-blank tape block to the right of the head 1 cell left and halts.',
+      code: `# Sub-TM: S_L (Shift Left)
+start: scan
+scan: R
+shift: L
+halt: HALT
+
+scan -- # --> shift
+scan --> scan
+shift --> halt
+`,
+    };
+  }
+
+  if (token === 'S_R') {
+    return {
+      title: 'Macro Definition: S_R (Shift Right)',
+      description: 'Shifts the non-blank tape block starting at the head 1 cell right, inserting #, and halts.',
+      code: `# Sub-TM: S_R (Shift Right)
+start: scan
+scan: R
+shift: L
+halt: HALT
+
+scan -- # --> shift
+scan --> scan
+shift --> halt
+`,
+    };
+  }
+
+  if (token === 'C') {
+    return {
+      title: 'Macro Definition: C (Copy)',
+      description: 'Copies the current symbol/segment to the next blank # delimiter and halts.',
+      code: `# Sub-TM: C (Copy)
+start: read
+read: R_# R
+back: L_#
+halt: HALT
+
+read --> back
+back --> halt
+`,
+    };
+  }
+
+  const scanMatch = token.match(/^([LR])_?(.+?)(?:\^(\d+))?$/);
+  if (scanMatch) {
+    const dir = scanMatch[1] as 'L' | 'R';
+    const target = scanMatch[2];
+    const dirWord = dir === 'L' ? 'Left' : 'Right';
+    return {
+      title: `Macro Definition: ${token} (Scan ${dirWord} for '${target}')`,
+      description: `Moves ${dirWord.toLowerCase()} cell-by-cell until '${target}' (or blank '#') is reached, then halts.`,
+      code: `# Sub-TM: ${token}
+start: step
+step: ${dir}
+halt: HALT
+
+step -- ${target}, # --> halt
+step --> step
+`,
+    };
+  }
+
+  return {
+    title: `Macro Definition: ${token}`,
+    description: 'Custom macro operation.',
+    code: `start: run
+run: ${token}
+halt: HALT
+
+run --> halt
+`,
+  };
 }

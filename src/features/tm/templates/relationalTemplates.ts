@@ -125,16 +125,17 @@ export const tmRelationalTemplates: Preset[] = [
     id: 'tm_rel_string_eq',
     name: '7. String Equality (w1 == w2) over {a, b}',
     category: 'E. Relational (7)',
-    description: 'Macro-block TM: compares w1=w2 symbol-by-symbol using R_= and L_X, halts at R (Y) R.',
-    expression: 'L = { w1 = w2 | w1, w2 ∈ {a,b}* and w1 = w2 }',
-    defaultInput: 'abba=abba',
+    description: 'Starts at rightmost end (L_#^2), compares w1#w2 symbol-by-symbol using # divider, halts at R (Y) R.',
+    expression: 'L = { w1 # w2 | w1, w2 ∈ {a,b}* and w1 = w2 }',
+    defaultInput: 'abba#abba',
     code: `# TM [E. Relational]: String Equality (w1 == w2) over {a, b}
+# Input format: w1#w2 (# divider only)
 start: n0
 
-n0: L
+n0: L_#^2
 n1: R
-m_a: X R_= R
-m_b: X R_= R
+m_a: X R_# R
+m_b: X R_# R
 s_a: R
 s_b: R
 ok_m: Z L_X
@@ -146,8 +147,7 @@ n0 --> n1
 n1 -- X --> n1
 n1 -- a --> m_a
 n1 -- b --> m_b
-n1 -- = --> chk
-n1 -- # --> rej
+n1 -- # --> chk
 
 m_a -- Z --> s_a
 m_a -- a --> ok_m

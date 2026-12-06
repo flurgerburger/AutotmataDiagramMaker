@@ -6,7 +6,7 @@ export function parseTM(code: string): { data: TMData; graph: GraphPayload } {
   const errors: ValidationError[] = [];
 
   let startState = '';
-  let headStart: 'left' | 'right_end' = 'left';
+  let headStart: 'left' | 'right_end' | undefined = undefined;
   let splitStartConfig: { id: string; left: string; right: string } | null = null;
   const declaredStates: string[] = [];
   const transitions: TMTransition[] = [];
@@ -401,7 +401,7 @@ export function parseTM(code: string): { data: TMData; graph: GraphPayload } {
       moveNodes: Array.from(moveNodeMap.values()),
       terminals: Array.from(terminalMap.values()),
       macroNodes: Array.from(macroNodeMap.values()),
-      headStart,
+      headStart: headStart ?? (macroNodeMap.size > 0 ? 'right_end' : 'left'),
       startState,
       transitions,
       errors,
