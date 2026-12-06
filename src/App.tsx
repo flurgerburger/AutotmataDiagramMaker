@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { Code2, Workflow } from 'lucide-react';
+import { ChevronDown, ChevronUp, Code2, Workflow } from 'lucide-react';
 import { FormalModelType, Preset, GraphPayload, SimulationStep } from './types';
 
 // Feature parsers and simulators
@@ -107,6 +107,7 @@ export default function App() {
   const [isCheatSheetOpen, setIsCheatSheetOpen] = useState<boolean>(false);
   const [isAboutOpen, setIsAboutOpen] = useState<boolean>(false);
   const [mobileTab, setMobileTab] = useState<'editor' | 'diagram'>('editor');
+  const [showMobileSim, setShowMobileSim] = useState<boolean>(true);
 
   // Per-model code state initialized with presets
   const [codes, setCodes] = useState<Record<FormalModelType, string>>({
@@ -420,21 +421,62 @@ export default function App() {
         />
       </div>
 
-      {/* Step-by-Step Simulator Bar */}
-      <SimulatorBar
-        inputString={currentInput}
-        onInputChange={handleInputChange}
-        steps={simulationSteps}
-        currentStepIndex={safeStepIndex}
-        onStepChange={setStepIndex}
-        modelType={currentModel}
-        pdaAcceptanceMode={pdaAcceptanceMode}
-        onTogglePdaAcceptanceMode={setPdaAcceptanceMode}
-        cfgViewMode={cfgViewMode}
-        onToggleCfgViewMode={setCfgViewMode}
-        cfgDerivationSteps={cfgDerivationSteps}
-        sampleInputs={sampleInputs}
-      />
+      {/* Mobile Tap Toggle for Bottom Simulator Panel */}
+      <div className="md:hidden shrink-0 flex items-center justify-between px-3 py-1.5 bg-slate-900 border-t border-slate-800">
+        <div className="flex items-center space-x-2 text-[11px] font-mono text-slate-400 truncate">
+          <span className="uppercase font-semibold text-slate-300">Simulator</span>
+          {activeStep && (
+            <span
+              className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                activeStep.status === 'accepted'
+                  ? 'bg-emerald-950 text-emerald-300 border border-emerald-700/60'
+                  : activeStep.status === 'rejected'
+                    ? 'bg-rose-950 text-rose-300 border border-rose-700/60'
+                    : activeStep.status === 'halted'
+                      ? 'bg-teal-950 text-teal-300 border border-teal-700/60'
+                      : 'bg-blue-950 text-blue-300 border border-blue-700/60'
+              }`}
+            >
+              {activeStep.status}
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowMobileSim(v => !v)}
+          className="flex items-center space-x-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 border border-slate-700 transition"
+        >
+          {showMobileSim ? (
+            <>
+              <ChevronDown className="w-3.5 h-3.5" />
+              <span>Hide Sim</span>
+            </>
+          ) : (
+            <>
+              <ChevronUp className="w-3.5 h-3.5" />
+              <span>Show Sim</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* Step-by-Step Simulator Bar (always visible on desktop; tap-toggled on mobile) */}
+      <div className={`${showMobileSim ? 'block' : 'hidden'} md:block shrink-0`}>
+        <SimulatorBar
+          inputString={currentInput}
+          onInputChange={handleInputChange}
+          steps={simulationSteps}
+          currentStepIndex={safeStepIndex}
+          onStepChange={setStepIndex}
+          modelType={currentModel}
+          pdaAcceptanceMode={pdaAcceptanceMode}
+          onTogglePdaAcceptanceMode={setPdaAcceptanceMode}
+          cfgViewMode={cfgViewMode}
+          onToggleCfgViewMode={setCfgViewMode}
+          cfgDerivationSteps={cfgDerivationSteps}
+          sampleInputs={sampleInputs}
+        />
+      </div>
     </div>
   );
 
