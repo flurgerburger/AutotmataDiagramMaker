@@ -155,23 +155,25 @@ export default function DiagramCanvas({
     }
   }, [isDark]);
 
-  // Resize & fit Cytoscape when container visibility/dimensions change (e.g. mobile tab switch or rotation)
+  // Resize & fit Cytoscape when container visibility/dimensions change (e.g. mobile tab switch, Hide Sim toggle, or rotation)
   useEffect(() => {
     const el = containerRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    let wasHidden = el.clientWidth === 0 || el.clientHeight === 0;
+    let prevW = el.clientWidth;
+    let prevH = el.clientHeight;
     const observer = new ResizeObserver(() => {
       if (!cyRef.current) return;
-      if (el.clientWidth > 0 && el.clientHeight > 0) {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (w > 0 && h > 0) {
         cyRef.current.resize();
-        if (wasHidden) {
-          cyRef.current.fit(undefined, 36);
+        if (prevW === 0 || prevH === 0 || Math.abs(w - prevW) > 12 || Math.abs(h - prevH) > 12) {
+          cyRef.current.fit(undefined, 32);
           setZoomLevel(Math.round(cyRef.current.zoom() * 100));
-          wasHidden = false;
         }
-      } else {
-        wasHidden = true;
       }
+      prevW = w;
+      prevH = h;
     });
     observer.observe(el);
     return () => observer.disconnect();

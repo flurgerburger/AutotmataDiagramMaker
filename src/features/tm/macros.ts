@@ -178,6 +178,7 @@ export function executeMacroSequence(
     if (tok === '(Y)' || tok === 'Y_TERM') {
       outcome = 'accepted';
       if (erased) {
+        if (tape.head === 0) tape.head = 1;
         ensureBounds(tape, blank);
         tape.cells[tape.head] = 'Y';
       }
@@ -186,6 +187,7 @@ export function executeMacroSequence(
     if (tok === '(N)' || tok === 'N_TERM') {
       outcome = 'rejected';
       if (erased) {
+        if (tape.head === 0) tape.head = 1;
         ensureBounds(tape, blank);
         tape.cells[tape.head] = 'N';
       }
@@ -196,8 +198,10 @@ export function executeMacroSequence(
       continue;
     }
     if (tok === 'E') {
-      tape.cells = tape.cells.map(() => blank);
-      tape.head = 0;
+      const len = Math.max(tape.cells.length, 7);
+      tape.cells = Array.from({ length: len }, () => blank);
+      // Position head at cell 1 (immediately after leading '#' at cell 0) so Y/N is never written at cell 0
+      tape.head = 1;
       erased = true;
       continue;
     }
