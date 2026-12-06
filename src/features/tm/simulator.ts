@@ -101,10 +101,24 @@ export function simulateTM(tm: TMData, inputString: string, maxSteps = 250): Sim
           consumedInput: inputString,
           currentSymbol: tapeCells[head] ?? blankSym,
           status: 'halted',
-          message: `Executed [${startMacro.macro}] -> HALT (Output on tape).`,
+          message: `Executed [${startMacro.macro}] -> Completed (Output on tape).`,
           tape: { cells: [...tapeCells], head },
           tmDirection: initRes.direction,
           isErased: initRes.erased,
+        });
+        return steps;
+      }
+      if ((transMap.get(currentState) || []).length === 0 && initRes.outcome === null) {
+        steps.push({
+          stepIndex: 0,
+          activeStates: [currentState],
+          remainingInput: '',
+          consumedInput: inputString,
+          currentSymbol: tapeCells[head] ?? blankSym,
+          status: 'halted',
+          message: `Executed [${startMacro.macro}] -> Completed (Output on tape).`,
+          tape: { cells: [...tapeCells], head },
+          tmDirection: initRes.direction,
         });
         return steps;
       }
@@ -199,7 +213,7 @@ export function simulateTM(tm: TMData, inputString: string, maxSteps = 250): Sim
           });
           return steps;
         }
-        if (res.outcome === 'halted') {
+        if (res.outcome === 'halted' || ((transMap.get(nextState) || []).length === 0 && res.outcome === null)) {
           steps.push({
             stepIndex: stepCount,
             activeStates: [nextState],
@@ -208,7 +222,7 @@ export function simulateTM(tm: TMData, inputString: string, maxSteps = 250): Sim
             currentSymbol: tapeCells[head] ?? blankSym,
             lastTraversedEdgeId: `edge_${currentState}->${nextState}`,
             status: 'halted',
-            message: `Entered [${nextMacro.macro}] -> HALT (Output on tape).`,
+            message: `Entered [${nextMacro.macro}] -> Completed (Output on tape).`,
             tape: { cells: [...tapeCells], head },
             tmDirection: res.direction,
             isErased: res.erased,

@@ -32,7 +32,7 @@ function buildBitwiseMacroCode(
     'clr_z: # L',
     'out_0: 0 L',
     'out_1: 1 L',
-    'halt: R HALT',
+    'done: R',
     'rej: R_# E (N) R',
     '',
     'n0 --> n1',
@@ -78,10 +78,10 @@ function buildBitwiseMacroCode(
     'clr_z -- I --> out_1',
     'out_0 -- O --> out_0',
     'out_0 -- I --> out_1',
-    'out_0 -- # --> halt',
+    'out_0 -- # --> done',
     'out_1 -- O --> out_0',
     'out_1 -- I --> out_1',
-    'out_1 -- # --> halt',
+    'out_1 -- # --> done',
   );
 
   return lines.join('\n') + '\n';
@@ -96,17 +96,17 @@ export const tmBooleanTemplates: Preset[] = [
     expression: '~w (Bitwise Complement)',
     defaultInput: '10110',
     code: `# TM [D. Boolean]: Bitwise NOT (Multi-Bit Complement)
-# Output remains on tape at HALT (no Y/N)
+# Output remains on tape (no Y/N)
 start: n0
 
 n0: L
 w0: 0
 w1: 1
-halt: R HALT
+done: R
 
 n0 -- 0 --> w1
 n0 -- 1 --> w0
-n0 -- # --> halt
+n0 -- # --> done
 w0 --> n0
 w1 --> n0
 `,

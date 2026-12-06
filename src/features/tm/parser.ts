@@ -1,7 +1,10 @@
 import type { GraphPayload, NodeData, TMData, TMTransition, ValidationError } from '../../types/index.ts';
 import { classifyMacroNode, type MacroNodeKind } from './macros.ts';
 
-export function parseTM(code: string): { data: TMData; graph: GraphPayload } {
+export function parseTM(
+  code: string,
+  options?: { allowHalt?: boolean },
+): { data: TMData; graph: GraphPayload } {
   const lines = code.split('\n');
   const errors: ValidationError[] = [];
 
@@ -116,7 +119,16 @@ export function parseTM(code: string): { data: TMData; graph: GraphPayload } {
         registerNode(id, typeUpper as 'R' | 'L');
       }
       // Register as macro node (supports single-symbol writes like '0'/'1' and L/R blocks like r0/n1)
-      macroNodeMap.set(id, { id, macro: rawVal, kind: classifyMacroNode(rawVal) });
+      const macroKind = classifyMacroNode(rawVal);
+      if (macroKind === 'macro_halt' && !options?.allowHalt) {
+        errors.push({
+          line: lineNum,
+          message: `'HALT' is reserved for macro sub-TMs only; use a terminal move (e.g. 'R') or 'R_# E (Y) R' / 'R_# E (N) R' in main diagrams.`,
+          severity: 'error',
+          type: 'syntax',
+        });
+      }
+      macroNodeMap.set(id, { id, macro: rawVal, kind: macroKind });
       allDiscovered.add(id);
       return;
     }

@@ -177,10 +177,18 @@ export function executeMacroSequence(
 
     if (tok === '(Y)' || tok === 'Y_TERM') {
       outcome = 'accepted';
+      if (erased) {
+        ensureBounds(tape, blank);
+        tape.cells[tape.head] = 'Y';
+      }
       continue;
     }
     if (tok === '(N)' || tok === 'N_TERM') {
       outcome = 'rejected';
+      if (erased) {
+        ensureBounds(tape, blank);
+        tape.cells[tape.head] = 'N';
+      }
       continue;
     }
     if (tok.toUpperCase() === 'HALT') {
@@ -189,6 +197,7 @@ export function executeMacroSequence(
     }
     if (tok === 'E') {
       tape.cells = tape.cells.map(() => blank);
+      tape.head = 0;
       erased = true;
       continue;
     }
@@ -305,16 +314,16 @@ export function buildMacroSubDiagram(token: string): {
   if (token === 'S_L') {
     return {
       title: 'Macro Definition: S_L (Shift Left)',
-      description: 'Shifts the non-blank tape block to the right of the head 1 cell left and halts.',
+      description: 'Reads the block to the right of the head; shifts non-blank symbols 1 cell left until blank # is reached, then halts.',
       code: `# Sub-TM: S_L (Shift Left)
 start: scan
 scan: R
-shift: L
+write_blank: # L
 halt: HALT
 
-scan -- # --> shift
+scan -- # --> write_blank
 scan --> scan
-shift --> halt
+write_blank --> halt
 `,
     };
   }
@@ -322,16 +331,16 @@ shift --> halt
   if (token === 'S_R') {
     return {
       title: 'Macro Definition: S_R (Shift Right)',
-      description: 'Shifts the non-blank tape block starting at the head 1 cell right, inserting #, and halts.',
+      description: 'Shifts non-blank symbols starting at the head 1 cell right until blank # is reached, inserting #, then halts.',
       code: `# Sub-TM: S_R (Shift Right)
 start: scan
 scan: R
-shift: L
+insert_blank: # L
 halt: HALT
 
-scan -- # --> shift
+scan -- # --> insert_blank
 scan --> scan
-shift --> halt
+insert_blank --> halt
 `,
     };
   }
@@ -339,14 +348,17 @@ shift --> halt
   if (token === 'C') {
     return {
       title: 'Macro Definition: C (Copy)',
-      description: 'Copies the current symbol/segment to the next blank # delimiter and halts.',
+      description: 'Copies the current non-blank symbol/segment past the # delimiter to the next blank #, or halts if already on #.',
       code: `# Sub-TM: C (Copy)
-start: read
-read: R_# R
+start: check
+check: R
+copy_out: R_# R
 back: L_#
 halt: HALT
 
-read --> back
+check -- # --> halt
+check --> copy_out
+copy_out --> back
 back --> halt
 `,
     };
@@ -359,13 +371,15 @@ back --> halt
     const dirWord = dir === 'L' ? 'Left' : 'Right';
     return {
       title: `Macro Definition: ${token} (Scan ${dirWord} for '${target}')`,
-      description: `Moves ${dirWord.toLowerCase()} cell-by-cell until '${target}' (or blank '#') is reached, then halts.`,
+      description: `Moves ${dirWord.toLowerCase()} cell-by-cell until '${target}' is found (HALT). If blank '#' is encountered before '${target}', rejects via E (N) R.`,
       code: `# Sub-TM: ${token}
 start: step
 step: ${dir}
 halt: HALT
+rej: E (N) R
 
-step -- ${target}, # --> halt
+step -- ${target} --> halt
+step -- # --> rej
 step --> step
 `,
     };

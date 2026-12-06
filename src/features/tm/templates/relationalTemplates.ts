@@ -26,9 +26,9 @@ function buildUnaryRelationMacroCode(
     'n2: # L_# L',
     'n3: L_# R # R_#^2',
     'n4: L',
-    `out_eq: ${term('n=m', outcomes.eq, outcomes.eq === 'Y' ? 'R' : 'R_# E')}`,
-    `out_gt: ${term('n>m', outcomes.gt, outcomes.gt === 'Y' ? 'R_# E' : 'R_# E')}`,
-    `out_lt: ${term('n<m', outcomes.lt, outcomes.lt === 'Y' ? 'R_#^2 E L' : 'R_#^2 E L')}`,
+    `out_eq: ${outcomes.eq === 'Y' ? 'E (Y) R' : 'E (N) R'}`,
+    `out_gt: ${outcomes.gt === 'Y' ? 'R_# E (Y) R' : 'R_# E (N) R'}`,
+    `out_lt: ${outcomes.lt === 'Y' ? 'R_# E (Y) R' : 'R_# E (N) R'}`,
     '',
     'n1 -- I --> n2',
     'n1 -- # --> n4',
@@ -140,7 +140,7 @@ s_a: R
 s_b: R
 ok_m: Z L_X
 chk: R
-acc: R (Y) R
+acc: E (Y) R
 rej: R_# E (N) R
 
 n0 --> n1

@@ -24,7 +24,7 @@ function buildThreeBlockMacroCode(
     } else {
       lines.push('n5: Z L_#');
     }
-    lines.push('acc: R (Y) R', 'rej: R_# E (N) R', '');
+    lines.push('acc: E (Y) R', 'rej: R_# E (N) R', '');
     lines.push('n0 --> n1');
     lines.push('n1 -- a, Y, Z --> n1');
     lines.push(`n1 -- b --> ${bMult === 2 ? 'n2' : 'n3'}`);
@@ -56,7 +56,7 @@ function buildThreeBlockMacroCode(
     } else {
       lines.push('n3: Y L_X');
     }
-    lines.push('acc: R (Y) R', 'rej: R_# E (N) R', '');
+    lines.push('acc: E (Y) R', 'rej: R_# E (N) R', '');
     lines.push('n0 --> n1');
     lines.push('n1 -- Y, c --> n1');
     lines.push(`n1 -- a --> ${aMult === 2 ? 'n2a' : 'n2'}`);
@@ -88,7 +88,7 @@ function buildThreeBlockMacroCode(
     } else {
       lines.push('n3: Z L_X');
     }
-    lines.push('acc: R (Y) R', 'rej: R_# E (N) R', '');
+    lines.push('acc: E (Y) R', 'rej: R_# E (N) R', '');
     lines.push('n0 --> n1');
     lines.push('n1 -- b, Z --> n1');
     lines.push(`n1 -- a --> ${aMult === 2 ? 'n2a' : 'n2'}`);
@@ -115,7 +115,7 @@ function buildThreeBlockMacroCode(
   lines.push('n3: Y R_c');
   if (cMult === 2) lines.push('n4a: Z R');
   lines.push('n4: Z L_X');
-  lines.push('acc: R (Y) R', 'rej: R_# E (N) R', '');
+  lines.push('acc: E (Y) R', 'rej: R_# E (N) R', '');
 
   lines.push('n0 --> n1');
   lines.push('n1 -- Y, Z --> n1');

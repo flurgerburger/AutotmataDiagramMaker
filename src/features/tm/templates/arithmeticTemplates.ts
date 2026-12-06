@@ -15,11 +15,9 @@ start: n0
 n0: L_#
 n1: 1 R_# L
 n2: # L_# R
-halt: HALT
 
 n0 --> n1
 n1 --> n2
-n2 --> halt
 `,
   },
   {
@@ -40,7 +38,7 @@ n3: Y L_X
 n4: R_# L
 rst_x: 1 L
 rst_y: 1 L
-halt: R HALT
+done: R
 
 n0 --> n1
 n1 -- 1 --> n2
@@ -50,13 +48,13 @@ n2 --> n3
 n3 --> n1
 n4 -- X --> rst_x
 n4 -- Y --> rst_y
-n4 -- # --> halt
+n4 -- # --> done
 rst_x -- X --> rst_x
 rst_x -- Y --> rst_y
-rst_x -- # --> halt
+rst_x -- # --> done
 rst_y -- X --> rst_x
 rst_y -- Y --> rst_y
-rst_y -- # --> halt
+rst_y -- # --> done
 `,
   },
   {
@@ -75,7 +73,7 @@ n1: R
 n2: X R_# R
 n_skip: R
 n3: Y L_X
-n_zero: R_# E HALT
+n_zero: R_# E (N) R
 n_clean: L_X
 n_fix: 1 R_#
 n_erase_y: R
@@ -83,7 +81,7 @@ n_erase_y1: # R
 n_back_mid: L
 n_erase_x: L
 n_erase_x1: # L
-halt: R HALT
+done: R
 
 n0 --> n1
 n1 -- X --> n1
@@ -110,10 +108,10 @@ n_back_mid -- # --> n_back_mid
 n_back_mid -- 1 --> n_erase_x
 n_erase_x -- X --> n_erase_x1
 n_erase_x -- 1 --> n_erase_x
-n_erase_x -- # --> halt
+n_erase_x -- # --> done
 n_erase_x1 -- X --> n_erase_x1
 n_erase_x1 -- 1 --> n_erase_x
-n_erase_x1 -- # --> halt
+n_erase_x1 -- # --> done
 `,
   },
   {
@@ -130,7 +128,7 @@ n0: L_#
 r0: R
 r1: R
 r2: R
-acc: R (Y) R
+acc: E (Y) R
 rej: R_# E (N) R
 
 n0 --> r0
@@ -157,7 +155,7 @@ r0: R
 r1: R
 r2: R
 r3: R
-acc: R (Y) R
+acc: E (Y) R
 rej: R_# E (N) R
 
 n0 --> r0
@@ -198,7 +196,7 @@ n_clr_x: # L
 n_clr_x1: # L
 n_rem: 1 R
 n_clr_y: # R
-halt: R HALT
+done: R
 
 n0 --> n1
 n1 -- Y --> n2
@@ -232,10 +230,10 @@ n_clr_y -- # --> n_to_x
 n_to_x -- X --> n_clr_x
 n_clr_x -- 1 --> n_clr_x1
 n_clr_x -- X --> n_clr_x1
-n_clr_x -- # --> halt
+n_clr_x -- # --> done
 n_clr_x1 -- 1 --> n_clr_x1
 n_clr_x1 -- X --> n_clr_x1
-n_clr_x1 -- # --> halt
+n_clr_x1 -- # --> done
 `,
   },
 ];

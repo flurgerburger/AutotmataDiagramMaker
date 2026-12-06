@@ -41,7 +41,7 @@ export default function DiagramCanvas({
   const inspectedMacroData = React.useMemo(() => {
     if (!inspectedMacro) return null;
     const sub = buildMacroSubDiagram(inspectedMacro);
-    const parsed = parseTM(sub.code);
+    const parsed = parseTM(sub.code, { allowHalt: true });
     return { ...sub, graph: parsed.graph };
   }, [inspectedMacro]);
 

@@ -15,7 +15,7 @@ n0: L_#
 n1: R
 n2: X R_b
 n3: Y L_X
-acc: R (Y) R
+acc: E (Y) R
 rej: R_# E (N) R
 
 n0 --> n1
@@ -43,7 +43,7 @@ n1: R
 n2: X R_b
 n3: Y R
 n4: Y L_X
-acc: R (Y) R
+acc: E (Y) R
 rej: R_# E (N) R
 
 n0 --> n1
@@ -74,7 +74,7 @@ n0: L_#
 n1: R
 n2: X R_b
 n3: Y L_X
-acc: R (Y) R
+acc: E (Y) R
 rej: R_# E (N) R
 
 n0 --> n1
@@ -103,7 +103,7 @@ n1: R
 n2: # R_# L
 n3: # R_# L
 n4: # L_#
-acc: R (Y) R
+acc: E (Y) R
 rej: R_# E (N) R
 
 n0 --> n1
@@ -134,7 +134,7 @@ n1: R
 n2: X R_b
 n3: X R_a
 n4: X L_#
-acc: R (Y) R
+acc: E (Y) R
 rej: R_# E (N) R
 
 n0 --> n1
@@ -163,7 +163,7 @@ n0: L_#
 n1: R
 n2: X R_b
 n3: Y L_X
-acc: R (Y) R
+acc: E (Y) R
 rej: R_# E (N) R
 
 n0 --> n1
