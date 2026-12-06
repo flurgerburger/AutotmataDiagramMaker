@@ -189,4 +189,110 @@ q_oo -- a --> q_eo
 q_oo -- b --> q_oe
 `,
   },
+  {
+    id: 'dfa_same_start_end',
+    name: 'L = { w ∈ {a,b}* | starts & ends same }',
+    category: 'Formal Languages',
+    description: 'Accepts non-empty strings over {a, b} that begin and end with the same symbol.',
+    expression: 'a(a+b)*a + b(a+b)*b + a + b',
+    defaultInput: 'abaa',
+    code: `# DFA: L = { w ∈ {a, b}* | w starts and ends with the same symbol }
+states: q0, qa_acc, qa_no, qb_acc, qb_no
+start: q0
+accept: qa_acc, qb_acc
+
+q0 -- a --> qa_acc
+q0 -- b --> qb_acc
+qa_acc -- a --> qa_acc
+qa_acc -- b --> qa_no
+qa_no -- a --> qa_acc
+qa_no -- b --> qa_no
+qb_acc -- b --> qb_acc
+qb_acc -- a --> qb_no
+qb_no -- b --> qb_acc
+qb_no -- a --> qb_no
+`,
+  },
+  {
+    id: 'dfa_no_aba',
+    name: 'L = { w ∈ {a,b}* | no substring "aba" }',
+    category: 'Formal Languages',
+    description: 'Accepts strings over {a, b} that do not contain "aba".',
+    expression: '',
+    defaultInput: 'aabba',
+    code: `# DFA: L = { w ∈ {a, b}* | w does not contain "aba" }
+states: q0, q_a, q_ab, dead
+start: q0
+accept: q0, q_a, q_ab
+
+q0 -- a --> q_a
+q0 -- b --> q0
+q_a -- a --> q_a
+q_a -- b --> q_ab
+q_ab -- a --> dead
+q_ab -- b --> q0
+dead -- a, b --> dead
+`,
+  },
+  {
+    id: 'dfa_every_b_in_aba',
+    name: 'L = { w ∈ {a,b}* | every b is in "aba" }',
+    category: 'Formal Languages',
+    description: 'Every b is immediately preceded and followed by a.',
+    expression: 'a*(aba*)*',
+    defaultInput: 'aabaa',
+    code: `# DFA: Every 'b' is immediately preceded and followed by 'a'
+states: q0, q_a, q_need_a, dead
+start: q0
+accept: q0, q_a
+
+q0 -- a --> q_a
+q0 -- b --> dead
+q_a -- a --> q_a
+q_a -- b --> q_need_a
+q_need_a -- a --> q_a
+q_need_a -- b --> dead
+dead -- a, b --> dead
+`,
+  },
+  {
+    id: 'dfa_na_plus_2nb_mod3',
+    name: 'L = { w ∈ {a,b}* | (n_a + 2*n_b) mod 3 = 0 }',
+    category: 'Formal Languages',
+    description: 'Tracks (n_a(w) + 2 * n_b(w)) mod 3 across states r0, r1, r2.',
+    expression: '',
+    defaultInput: 'ab',
+    code: `# DFA: L = { w ∈ {a, b}* | n_a(w) + 2*n_b(w) is divisible by 3 }
+states: r0, r1, r2
+start: r0
+accept: r0
+
+r0 -- a --> r1
+r0 -- b --> r2
+r1 -- a --> r2
+r1 -- b --> r0
+r2 -- a --> r0
+r2 -- b --> r1
+`,
+  },
+  {
+    id: 'dfa_third_from_left_b',
+    name: 'L = { w ∈ {a,b}* | 3rd symbol from left is b }',
+    category: 'Formal Languages',
+    description: 'Accepts strings of length >= 3 whose third character is b.',
+    expression: '(a+b)(a+b)b(a+b)*',
+    defaultInput: 'aab',
+    code: `# DFA: Third symbol from left is 'b'
+states: q0, q1, q2, q_acc, dead
+start: q0
+accept: q_acc
+
+q0 -- a, b --> q1
+q1 -- a, b --> q2
+q2 -- b --> q_acc
+q2 -- a --> dead
+q_acc -- a, b --> q_acc
+dead -- a, b --> dead
+`,
+  },
 ];

@@ -4,6 +4,7 @@ import { tmNonRegularTemplates } from './templates/nonRegularTemplates.ts';
 import { tmArithmeticTemplates } from './templates/arithmeticTemplates.ts';
 import { tmBooleanTemplates } from './templates/booleanTemplates.ts';
 import { tmRelationalTemplates } from './templates/relationalTemplates.ts';
+import { tmAdvancedTemplates } from './templates/advancedTemplates.ts';
 
 const tmQuickStartPresets: Preset[] = [
   {
@@ -104,5 +105,6 @@ export const tmPresets: Preset[] = [
   ...tmArithmeticTemplates,
   ...tmBooleanTemplates,
   ...tmRelationalTemplates,
+  ...tmAdvancedTemplates,
   ...tmQuickStartPresets,
 ];

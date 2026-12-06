@@ -332,6 +332,7 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
     {
       selector: 'edge[edgeKind = "accept"]',
       style: {
+        'curve-style': 'straight',
         'line-color': '#10b981',
         'target-arrow-color': '#10b981',
         'color': '#6ee7b7',
@@ -344,6 +345,7 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
     {
       selector: 'edge[edgeKind = "reject"]',
       style: {
+        'curve-style': 'straight',
         'line-color': '#f43f5e',
         'target-arrow-color': '#f43f5e',
         'color': '#fda4af',

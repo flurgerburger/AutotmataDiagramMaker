@@ -546,4 +546,135 @@ q_ba_m2 -- b, X -> eps --> q_ba_m2
 q_ba_m2 -- eps, Z0 -> Z0 --> q_acc
 `,
   },
+  {
+    id: 'pda_an_bm_c_n_plus_m_ge1',
+    name: 'L = { a^n b^m c^(n+m) | n, m ≥ 1 }',
+    category: 'Additional PDA Templates',
+    description: 'Pushes A for a^n (n>=1) and b^m (m>=1), then pops A for c^(n+m).',
+    expression: '',
+    defaultInput: 'aabccc',
+    code: `# PDA: L = { a^n b^m c^(n+m) | n, m >= 1 }
+states: q0, q_a, q_b, q_c, q_acc
+start: q0
+accept: q_acc
+
+q0 -- a, Z0 -> AZ0 --> q_a
+q_a -- a, A -> AA --> q_a
+q_a -- b, A -> AA --> q_b
+q_b -- b, A -> AA --> q_b
+q_b -- c, A -> eps --> q_c
+q_c -- c, A -> eps --> q_c
+q_c -- eps, Z0 -> Z0 --> q_acc
+`,
+  },
+  {
+    id: 'pda_k_eq_2_n_plus_m',
+    name: 'L = { a^n b^m c^k | k = 2(n + m) }',
+    category: 'Additional PDA Templates',
+    description: 'Pushes two A symbols for each a and each b, then pops one A per c.',
+    expression: '',
+    defaultInput: 'abcccc',
+    code: `# PDA: L = { a^n b^m c^k | k = 2(n + m) }
+states: q_a, q_a2, q_b, q_b2, q_c, q_acc
+start: q_a
+accept: q_acc
+
+q_a -- a, Z0 -> AZ0 --> q_a2
+q_a -- a, A -> AA --> q_a2
+q_a2 -- eps, A -> AA --> q_a
+q_a -- eps, Z0 -> Z0 --> q_b
+q_a -- eps, A -> A --> q_b
+
+q_b -- b, Z0 -> AZ0 --> q_b2
+q_b -- b, A -> AA --> q_b2
+q_b2 -- eps, A -> AA --> q_b
+q_b -- eps, Z0 -> Z0 --> q_c
+q_b -- eps, A -> A --> q_c
+
+q_c -- c, A -> eps --> q_c
+q_c -- eps, Z0 -> Z0 --> q_acc
+`,
+  },
+  {
+    id: 'pda_nc_gt_na_plus_nb',
+    name: 'L = { w ∈ {a,b,c}* | n_c > n_a + n_b }',
+    category: 'Additional PDA Templates',
+    description: 'Accepts strings where count of c exceeds total count of a and b.',
+    expression: '',
+    defaultInput: 'abccc',
+    code: `# PDA: n_c(w) > n_a(w) + n_b(w)
+states: q0, q_acc
+start: q0
+accept: q_acc
+
+q0 -- a, Z0 -> XZ0 --> q0
+q0 -- a, X -> XX --> q0
+q0 -- a, C -> eps --> q0
+
+q0 -- b, Z0 -> XZ0 --> q0
+q0 -- b, X -> XX --> q0
+q0 -- b, C -> eps --> q0
+
+q0 -- c, Z0 -> CZ0 --> q0
+q0 -- c, C -> CC --> q0
+q0 -- c, X -> eps --> q0
+
+q0 -- eps, C -> C --> q_acc
+`,
+  },
+  {
+    id: 'pda_an_bm_m_neq_2n',
+    name: 'L = { a^n b^m | m ≠ 2n }',
+    category: 'Additional PDA Templates',
+    description: 'Nondeterministically accepts a^n b^m when m < 2n or m > 2n.',
+    expression: '',
+    defaultInput: 'aab',
+    code: `# PDA: L = { a^n b^m | m != 2n }
+states: q0, q_lt_a, q_lt_a2, q_lt_b, q_gt_a, q_gt_a2, q_gt_b, q_gt_extra, q_acc
+start: q0
+accept: q_acc
+
+# Branch 1: m < 2n
+q0 -- eps, Z0 -> Z0 --> q_lt_a
+q_lt_a -- a, Z0 -> AZ0 --> q_lt_a2
+q_lt_a -- a, A -> AA --> q_lt_a2
+q_lt_a2 -- eps, A -> AA --> q_lt_a
+q_lt_a -- b, A -> eps --> q_lt_b
+q_lt_b -- b, A -> eps --> q_lt_b
+q_lt_a -- eps, A -> A --> q_acc
+q_lt_b -- eps, A -> A --> q_acc
+
+# Branch 2: m > 2n
+q0 -- eps, Z0 -> Z0 --> q_gt_a
+q_gt_a -- a, Z0 -> AZ0 --> q_gt_a2
+q_gt_a -- a, A -> AA --> q_gt_a2
+q_gt_a2 -- eps, A -> AA --> q_gt_a
+q_gt_a -- eps, Z0 -> Z0 --> q_gt_b
+q_gt_a -- eps, A -> A --> q_gt_b
+q_gt_b -- b, A -> eps --> q_gt_b
+q_gt_b -- b, Z0 -> Z0 --> q_gt_extra
+q_gt_extra -- b, Z0 -> Z0 --> q_gt_extra
+q_gt_extra -- eps, Z0 -> Z0 --> q_acc
+`,
+  },
+  {
+    id: 'pda_prefix_na_ge_nb',
+    name: 'L = { w ∈ {a,b}* | every prefix n_a ≥ n_b }',
+    category: 'Additional PDA Templates',
+    description: 'Every prefix has at least as many a symbols as b symbols (stack never underflows).',
+    expression: '',
+    defaultInput: 'aabba',
+    code: `# PDA: Every prefix of w has n_a >= n_b
+states: q0, q_acc
+start: q0
+accept: q_acc
+
+q0 -- a, Z0 -> AZ0 --> q0
+q0 -- a, A -> AA --> q0
+q0 -- b, A -> eps --> q0
+
+q0 -- eps, Z0 -> Z0 --> q_acc
+q0 -- eps, A -> A --> q_acc
+`,
+  },
 ];

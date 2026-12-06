@@ -306,7 +306,10 @@ export function extractCustomMacroDefinitions(macroStrings: string[]): MacroDefi
 }
 
 /** Build an inspectable Turing Machine sub-diagram for a custom shorthand macro */
-export function buildMacroSubDiagram(token: string): {
+export function buildMacroSubDiagram(
+  token: string,
+  options?: { blankIsValid?: boolean },
+): {
   title: string;
   description: string;
   code: string;
@@ -314,7 +317,7 @@ export function buildMacroSubDiagram(token: string): {
   if (token === 'S_L') {
     return {
       title: 'Macro Definition: S_L (Shift Left)',
-      description: 'Reads the block to the right of the head; shifts non-blank symbols 1 cell left until blank # is reached, then halts.',
+      description: 'Reads the block to the right of the head; shifts non-blank symbols 1 cell left until blank # is reached (valid boundary stop), then halts.',
       code: `# Sub-TM: S_L (Shift Left)
 start: scan
 scan: R
@@ -331,7 +334,7 @@ write_blank --> halt
   if (token === 'S_R') {
     return {
       title: 'Macro Definition: S_R (Shift Right)',
-      description: 'Shifts non-blank symbols starting at the head 1 cell right until blank # is reached, inserting #, then halts.',
+      description: 'Shifts non-blank symbols starting at the head 1 cell right until blank # is reached (valid boundary stop), inserting #, then halts.',
       code: `# Sub-TM: S_R (Shift Right)
 start: scan
 scan: R
@@ -348,7 +351,7 @@ insert_blank --> halt
   if (token === 'C') {
     return {
       title: 'Macro Definition: C (Copy)',
-      description: 'Copies the current non-blank symbol/segment past the # delimiter to the next blank #, or halts if already on #.',
+      description: 'Copies the current non-blank symbol/segment past the # delimiter to the next blank #, or halts cleanly if already on #.',
       code: `# Sub-TM: C (Copy)
 start: check
 check: R
@@ -369,10 +372,27 @@ back --> halt
     const dir = scanMatch[1] as 'L' | 'R';
     const target = scanMatch[2];
     const dirWord = dir === 'L' ? 'Left' : 'Right';
+    const blankValid = options?.blankIsValid ?? false;
+
+    if (blankValid) {
+      return {
+        title: `Macro Definition: ${token} (Scan ${dirWord} for '${target}' or '#')`,
+        description: `Moves ${dirWord.toLowerCase()} cell-by-cell until '${target}' or valid boundary '#' is reached, then halts (HALT).`,
+        code: `# Sub-TM: ${token} (context: '#' is a valid stop/boundary)
+start: step
+step: ${dir}
+halt: HALT
+
+step -- ${target}, # --> halt
+step --> step
+`,
+      };
+    }
+
     return {
       title: `Macro Definition: ${token} (Scan ${dirWord} for '${target}')`,
-      description: `Moves ${dirWord.toLowerCase()} cell-by-cell until '${target}' is found (HALT). If blank '#' is encountered before '${target}', rejects via E (N) R.`,
-      code: `# Sub-TM: ${token}
+      description: `Moves ${dirWord.toLowerCase()} cell-by-cell until '${target}' is found (HALT). In this machine, hitting blank '#' before '${target}' is premature and rejects via E (N) R.`,
+      code: `# Sub-TM: ${token} (context: '#' before '${target}' is premature)
 start: step
 step: ${dir}
 halt: HALT

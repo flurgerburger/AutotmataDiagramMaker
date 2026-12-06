@@ -182,4 +182,113 @@ q_aba3_mid -- a --> q_aba3
 q_aba3 -- a --> q_aba2
 `,
   },
+  {
+    id: 'nfa_ends_ab_or_ba',
+    name: 'L = { w ∈ {a,b}* | ends with ab or ba }',
+    category: 'Formal Languages',
+    description: 'NFA guessing suffix "ab" or "ba".',
+    expression: '(a+b)*(ab+ba)',
+    defaultInput: 'aaba',
+    code: `# NFA: Ends with "ab" or "ba"
+states: q0, q_a, q_b, q_acc
+start: q0
+accept: q_acc
+
+q0 -- a, b --> q0
+q0 -- a --> q_a
+q_a -- b --> q_acc
+q0 -- b --> q_b
+q_b -- a --> q_acc
+`,
+  },
+  {
+    id: 'nfa_3rd_from_end_b',
+    name: 'L = { w ∈ {a,b}* | 3rd-to-last is b }',
+    category: 'Formal Languages',
+    description: 'NFA guessing when it is 3 symbols from the end with "b".',
+    expression: '(a+b)*b(a+b)(a+b)',
+    defaultInput: 'abaa',
+    code: `# NFA: Third-to-last symbol is 'b'
+states: q0, q1, q2, q3
+start: q0
+accept: q3
+
+q0 -- a, b --> q0
+q0 -- b --> q1
+q1 -- a, b --> q2
+q2 -- a, b --> q3
+`,
+  },
+  {
+    id: 'nfa_ab_then_ba',
+    name: 'L = { w ∈ {a,b}* | "ab" followed later by "ba" }',
+    category: 'Formal Languages',
+    description: 'Accepts strings containing "ab" and subsequently "ba".',
+    expression: '(a+b)*ab(a+b)*ba(a+b)*',
+    defaultInput: 'abbba',
+    code: `# NFA: Contains "ab" followed later by "ba"
+states: q0, q1, q2, q3, q4
+start: q0
+accept: q4
+
+q0 -- a, b --> q0
+q0 -- a --> q1
+q1 -- b --> q2
+q2 -- a, b --> q2
+q2 -- b --> q3
+q3 -- a --> q4
+q4 -- a, b --> q4
+`,
+  },
+  {
+    id: 'nfa_an_bm_even_or_mod3',
+    name: 'L = { a^n b^m | n even or m mod 3 = 0 }',
+    category: 'Formal Languages',
+    description: 'ε-NFA branching into even-a followed by b* OR a* followed by (bbb)*.',
+    expression: '(aa)*b* + a*(bbb)*',
+    defaultInput: 'aaabbb',
+    code: `# ε-NFA: L = { a^n b^m | n is even or m is a multiple of 3 }
+states: q0, qa0, qa1, qb_any, q_any_a, qb0, qb1, qb2
+start: q0
+accept: qa0, qb_any, q_any_a, qb0
+
+q0 -- eps --> qa0
+q0 -- eps --> q_any_a
+
+# Branch 1: n is even, m >= 0
+qa0 -- a --> qa1
+qa1 -- a --> qa0
+qa0 -- b --> qb_any
+qb_any -- b --> qb_any
+
+# Branch 2: n >= 0, m mod 3 = 0
+q_any_a -- a --> q_any_a
+q_any_a -- eps --> qb0
+qb0 -- b --> qb1
+qb1 -- b --> qb2
+qb2 -- b --> qb0
+`,
+  },
+  {
+    id: 'nfa_xy_neq_note',
+    name: 'L = { xy | |x|=|y|, x≠y } (Even-Length Mismatch)',
+    category: 'Formal Languages',
+    description: 'Note: Arbitrary-length |x|=|y|, x != y is non-regular (CFL); this NFA models even-length strings with differing halves.',
+    expression: '',
+    defaultInput: 'abaa',
+    code: `# NFA Approximation (Even-length strings with mismatched halves)
+# Note: Full L = { xy | |x|=|y|, x != y } is Context-Free (requires PDA/CFG).
+states: q0, q_a, q_b, q_acc
+start: q0
+accept: q_acc
+
+q0 -- a --> q_a
+q0 -- b --> q_b
+q_a -- a, b --> q_a
+q_a -- b --> q_acc
+q_b -- a, b --> q_b
+q_b -- a --> q_acc
+q_acc -- a, b --> q_acc
+`,
+  },
 ];

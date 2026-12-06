@@ -222,4 +222,289 @@ C->cC
 C->e
 `,
   },
+  {
+    id: 'rg_an_bm_n1_m2',
+    name: 'L = { a^n b^m | n ≥ 1, m ≥ 2 }',
+    category: 'Additional RG Templates',
+    description: 'At least one a followed by at least two b symbols.',
+    expression: 'aa*bbb*',
+    defaultInput: 'aabb',
+    code: `# RG: L = { a^n b^m | n >= 1, m >= 2 }
+start: S
+
+S->aA
+A->aA
+A->bB
+B->bC
+C->bC
+C->e
+`,
+  },
+  {
+    id: 'rg_even_a_ends_b',
+    name: 'L = { w ∈ {a,b}* | even a, ends with b }',
+    category: 'Additional RG Templates',
+    description: 'Strings with an even number of a symbols ending in b.',
+    expression: '',
+    defaultInput: 'aab',
+    code: `# RG: Even number of a's and ends with b
+start: E
+
+E->aO
+E->bE
+E->b
+O->aE
+O->bO
+`,
+  },
+  {
+    id: 'rg_at_most_2_b',
+    name: 'L = { w ∈ {a,b}* | at most two b }',
+    category: 'Additional RG Templates',
+    description: 'Strings over {a, b} containing 0, 1, or 2 occurrences of b.',
+    expression: 'a*(b+ε)a*(b+ε)a*',
+    defaultInput: 'aabab',
+    code: `# RG: At most two b's
+start: S
+
+S->aS
+S->bA
+S->e
+A->aA
+A->bB
+A->e
+B->aB
+B->e
+`,
+  },
+  {
+    id: 'rg_no_adjacent_same',
+    name: 'L = { w ∈ {a,b}* | no adjacent identical }',
+    category: 'Additional RG Templates',
+    description: 'Alternating a and b symbols with no aa or bb.',
+    expression: '(b+ε)(ab)*(a+ε)',
+    defaultInput: 'ababa',
+    code: `# RG: No two adjacent symbols are identical
+start: S
+
+S->aA
+S->bB
+S->e
+A->bB
+A->e
+B->aA
+B->e
+`,
+  },
+  {
+    id: 'rg_an_bm_odd_sum',
+    name: 'L = { a^n b^m | n + m is odd }',
+    category: 'Additional RG Templates',
+    description: 'Strings of form a^n b^m where total length n + m is odd.',
+    expression: '',
+    defaultInput: 'aab',
+    code: `# RG: L = { a^n b^m | n + m is odd }
+start: S
+
+S->aO
+S->bB
+O->aS
+O->bA
+O->e
+A->bB
+B->bA
+B->e
+`,
+  },
+  {
+    id: 'rg_ends_aa',
+    name: 'L = { w ∈ {a,b}* | ends with "aa" }',
+    category: 'Additional RG Templates',
+    description: 'Strings over {a, b} terminating with "aa".',
+    expression: '(a+b)*aa',
+    defaultInput: 'bbaa',
+    code: `# RG: Ends with "aa"
+start: S
+
+S->aS
+S->bS
+S->aA
+A->a
+`,
+  },
+  {
+    id: 'rg_starts_aa',
+    name: 'L = { w ∈ {a,b}* | starts with "aa" }',
+    category: 'Additional RG Templates',
+    description: 'Strings over {a, b} beginning with "aa".',
+    expression: 'aa(a+b)*',
+    defaultInput: 'aab',
+    code: `# RG: Starts with "aa"
+start: S
+
+S->aA
+A->aB
+B->aB
+B->bB
+B->e
+`,
+  },
+  {
+    id: 'rg_contains_ab',
+    name: 'L = { w ∈ {a,b}* | contains "ab" }',
+    category: 'Additional RG Templates',
+    description: 'Strings over {a, b} containing substring "ab".',
+    expression: '(a+b)*ab(a+b)*',
+    defaultInput: 'baba',
+    code: `# RG: Contains "ab"
+start: S
+
+S->aS
+S->bS
+S->aA
+A->bB
+B->aB
+B->bB
+B->e
+`,
+  },
+  {
+    id: 'rg_an_bm',
+    name: 'L = { a^n b^m | n, m ≥ 0 }',
+    category: 'Additional RG Templates',
+    description: 'Zero or more a symbols followed by zero or more b symbols.',
+    expression: 'a*b*',
+    defaultInput: 'aaabb',
+    code: `# RG: L = { a^n b^m | n, m >= 0 }
+start: S
+
+S->aS
+S->bB
+S->e
+B->bB
+B->e
+`,
+  },
+  {
+    id: 'rg_aaa_aabb_aba_bab',
+    name: 'L = { aaa((aa+bb)*aba + bab(aa+bb)*) }',
+    category: 'Additional RG Templates',
+    description: 'Right-linear grammar for aaa((aa+bb)*aba + bab(aa+bb)*).',
+    expression: 'aaa((aa+bb)*aba+bab(aa+bb)*)',
+    defaultInput: 'aaaababa',
+    code: `# RG: aaa((aa + bb)* aba + bab(aa + bb)*)
+start: S
+
+S->aA
+A->aB
+B->aC
+C->aD
+D->aC
+C->bE
+E->bC
+C->aF
+F->bG
+G->a
+C->bH
+H->aI
+I->bJ
+J->aK
+K->aJ
+J->bL
+L->bJ
+J->e
+`,
+  },
+  {
+    id: 'rg_even_a',
+    name: 'L = { w ∈ {a,b}* | n_a(w) is even }',
+    category: 'Additional RG Templates',
+    description: 'Strings over {a, b} with an even number of a symbols.',
+    expression: 'b*(ab*ab*)*',
+    defaultInput: 'abba',
+    code: `# RG: n_a(w) is even
+start: S
+
+S->bS
+S->aA
+S->e
+A->bA
+A->aS
+`,
+  },
+  {
+    id: 'rg_odd_length',
+    name: 'L = { w ∈ {a,b}* | |w| is odd }',
+    category: 'Additional RG Templates',
+    description: 'Strings over {a, b} of odd length.',
+    expression: '(a+b)((a+b)(a+b))*',
+    defaultInput: 'aba',
+    code: `# RG: |w| is odd
+start: S
+
+S->aA
+S->bA
+A->aS
+A->bS
+A->e
+`,
+  },
+  {
+    id: 'rg_no_bb',
+    name: 'L = { w ∈ {a,b}* | no substring "bb" }',
+    category: 'Additional RG Templates',
+    description: 'Strings over {a, b} not containing "bb".',
+    expression: '(a+ba)*(b+ε)',
+    defaultInput: 'ababa',
+    code: `# RG: Does not contain "bb"
+start: S
+
+S->aS
+S->bA
+S->e
+A->aS
+A->e
+`,
+  },
+  {
+    id: 'rg_no_abb',
+    name: 'L = { w ∈ {a,b}* | no substring "abb" }',
+    category: 'Additional RG Templates',
+    description: 'Strings over {a, b} not containing "abb".',
+    expression: '',
+    defaultInput: 'ababa',
+    code: `# RG: Does not contain "abb"
+start: S
+
+S->bS
+S->aA
+S->e
+A->aA
+A->bB
+A->e
+B->aA
+B->e
+`,
+  },
+  {
+    id: 'rg_ab_ba_star_a',
+    name: 'L = { ((ab)* + (ba)*)a }',
+    category: 'Additional RG Templates',
+    description: 'Strings matching ((ab)* + (ba)*)a.',
+    expression: '((ab)*+(ba)*)a',
+    defaultInput: 'ababa',
+    code: `# RG: ((ab)* + (ba)*)a
+start: S
+
+S->a
+S->aA
+A->bC
+C->aA
+C->a
+S->bB
+B->aD
+D->bB
+D->a
+`,
+  },
 ];

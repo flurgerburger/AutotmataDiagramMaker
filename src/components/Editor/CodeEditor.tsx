@@ -143,6 +143,8 @@ export default function CodeEditor({
   const exprRef = useRef<HTMLInputElement>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [pdaTupleMode, setPdaTupleMode] = useState(false);
+  const isAlwaysOpenGrammar = modelType === 'rg' || modelType === 'cfg';
+  const isRulesVisible = isAlwaysOpenGrammar || rulesOpen;
 
   const pdaTupleText = useMemo(() => {
     if (modelType !== 'pda') return '';
@@ -377,18 +379,22 @@ export default function CodeEditor({
         )}
       </div>
 
-      {/* ── Collapsible "Generated Transition Rules" ── */}
+      {/* ── Collapsible "Generated Transition Rules" (always open for RG & CFG) ── */}
       <div className="shrink-0 border-b border-slate-700/60">
         <div className="w-full flex items-center justify-between px-3 py-2 bg-slate-800/60 hover:bg-slate-800 transition group">
           <button
-            onClick={() => setRulesOpen(o => !o)}
-            className="flex items-center space-x-2 text-left flex-1"
+            onClick={() => { if (!isAlwaysOpenGrammar) setRulesOpen(o => !o); }}
+            className={`flex items-center space-x-2 text-left flex-1 ${isAlwaysOpenGrammar ? 'cursor-default' : ''}`}
           >
-            {rulesOpen
+            {!isAlwaysOpenGrammar && (isRulesVisible
               ? <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-200" />
-              : <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-200" />}
+              : <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-200" />)}
             <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wide group-hover:text-white">
-              {modelType === 'pda' && pdaTupleMode ? 'Formal PDA Tuples' : 'Generated Transition Rules'}
+              {modelType === 'pda' && pdaTupleMode
+                ? 'Formal PDA Tuples'
+                : isAlwaysOpenGrammar
+                  ? 'Production Rules'
+                  : 'Generated Transition Rules'}
             </span>
           </button>
           <div className="flex items-center space-x-2 text-[10px] font-mono">
@@ -436,7 +442,7 @@ export default function CodeEditor({
       </div>
 
       {/* ── Collapsed: tiny preview strip ── */}
-      {!rulesOpen && (
+      {!isRulesVisible && (
         <div
           onClick={() => setRulesOpen(true)}
           className="px-3 py-1.5 bg-slate-950/60 cursor-pointer hover:bg-slate-800/60 transition shrink-0"
@@ -448,7 +454,7 @@ export default function CodeEditor({
       )}
 
       {/* ── Expanded: full editor ── */}
-      {rulesOpen && (
+      {isRulesVisible && (
         <>
           {/* Editor body */}
           <div className="relative flex-1 flex overflow-hidden min-h-0">

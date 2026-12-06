@@ -40,10 +40,21 @@ export default function DiagramCanvas({
 
   const inspectedMacroData = React.useMemo(() => {
     if (!inspectedMacro) return null;
-    const sub = buildMacroSubDiagram(inspectedMacro);
+    const usingNodeIds = new Set(
+      graph.nodes
+        .filter(n => n.kind?.startsWith('macro') && n.label.split(/\s+/).includes(inspectedMacro))
+        .map(n => n.id),
+    );
+    const blankIsValid = graph.edges.some(
+      e =>
+        usingNodeIds.has(e.source) &&
+        (e.label === '#' || e.label.startsWith('# ')) &&
+        e.edgeKind !== 'reject',
+    );
+    const sub = buildMacroSubDiagram(inspectedMacro, { blankIsValid });
     const parsed = parseTM(sub.code, { allowHalt: true });
     return { ...sub, graph: parsed.graph };
-  }, [inspectedMacro]);
+  }, [inspectedMacro, graph.nodes, graph.edges]);
 
   useEffect(() => {
     if (!inspectedMacroData || !macroCyRef.current) return;
