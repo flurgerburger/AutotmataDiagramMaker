@@ -306,8 +306,43 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
         'text-border-color': edgeColor,
         'text-border-width': 1,
         'text-border-opacity': 0.55,
+        'text-margin-y': -8,
         'color': textColor,
         'text-rotation': 'none',
+      },
+    },
+
+    // Compact self-loops so they never collide with adjacent nodes
+    {
+      selector: 'edge.self-loop-edge',
+      style: {
+        'curve-style': 'bezier',
+        'loop-direction': '-30deg',
+        'loop-sweep': '-55deg',
+        'control-point-step-size': 36,
+        'text-margin-y': -10,
+      },
+    },
+
+    // Return / feedback edges routed cleanly above the main row
+    {
+      selector: 'edge.return-edge',
+      style: {
+        'curve-style': 'unbundled-bezier',
+        'control-point-distances': [-75],
+        'control-point-weights': [0.5],
+        'text-margin-y': -10,
+      },
+    },
+
+    // Obstructed edges routed orthogonally around intermediate nodes
+    {
+      selector: 'edge.obstructed-edge',
+      style: {
+        'curve-style': 'taxi',
+        'taxi-direction': 'downward',
+        'taxi-turn': '45%',
+        'taxi-radius': 14,
       },
     },
 
@@ -360,10 +395,10 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
       style: {
         'line-color': '#f59e0b',
         'target-arrow-color': '#f59e0b',
-        'curve-style': 'taxi',
-        'taxi-direction': 'vertical',
-        'taxi-turn': '-55px',
-        'taxi-radius': 12,
+        'curve-style': 'unbundled-bezier',
+        'control-point-distances': [-75],
+        'control-point-weights': [0.5],
+        'text-margin-y': -10,
       },
     },
 

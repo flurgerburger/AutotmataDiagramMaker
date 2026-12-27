@@ -240,25 +240,68 @@ export function parsePDA(code: string): { data: PDAData; graph: GraphPayload } {
   };
 }
 
-/** Format PDA transitions in formal tuple syntax: ((s,e,a),(s,a)), ... */
+/** Convert 0-based index to A, B, ..., Z, AA, AB, ... */
+function indexToAlpha(idx: number): string {
+  let n = idx;
+  let out = '';
+  do {
+    out = String.fromCharCode(65 + (n % 26)) + out;
+    n = Math.floor(n / 26) - 1;
+  } while (n >= 0);
+  return out;
+}
+
+/** Build state rename map (q0 -> A, q1 -> B, ...) in order of appearance in transitions */
+function buildPDAStateAliasMap(transitions: PDATransition[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const t of transitions) {
+    if (!map.has(t.source)) map.set(t.source, indexToAlpha(map.size));
+    if (!map.has(t.target)) map.set(t.target, indexToAlpha(map.size));
+  }
+  return map;
+}
+
+/** Format PDA transitions in formal tuple syntax with A, B, C... state names */
 export function formatPDAAsTuples(code: string): string {
   const { data } = parsePDA(code);
+  const stateMap = buildPDAStateAliasMap(data.transitions);
   const norm = (sym: string) => (sym === 'ε' || sym.toLowerCase() === 'eps' ? 'e' : sym);
   return data.transitions
     .map((t, idx) => {
       const comma = idx < data.transitions.length - 1 ? ',' : '';
-      return `((${t.source},${norm(t.input)},${norm(t.pop)}),(${t.target},${norm(t.push)}))${comma}`;
+      const src = stateMap.get(t.source) || t.source;
+      const tgt = stateMap.get(t.target) || t.target;
+      return `((${src},${norm(t.input)},${norm(t.pop)}),(${tgt},${norm(t.push)}))${comma}`;
     })
     .join('\n');
 }
 
-/** Sync edited formal tuple text back into the full PDA code (preserving headers) */
+/** Sync edited formal tuple text back into the full PDA code (updating state headers to match A, B, C...) */
 export function syncTuplesIntoPDACode(existingCode: string, tupleText: string): string {
+  const { data } = parsePDA(existingCode);
+  const stateMap = buildPDAStateAliasMap(data.transitions);
+  const mapState = (s: string) => stateMap.get(s) || s;
+
   const headerLines = existingCode
     .split('\n')
     .filter(l => {
       const t = l.trim();
       return t.startsWith('#') || t.startsWith('//') || /^(states|start|accept)\s*:/i.test(t);
+    })
+    .map(l => {
+      const t = l.trim();
+      if (/^states\s*:/i.test(t)) {
+        const mapped = t.replace(/^states\s*:/i, '').split(',').map(s => mapState(s.trim())).filter(Boolean);
+        return `states: ${Array.from(new Set(mapped)).join(', ')}`;
+      }
+      if (/^start\s*:/i.test(t)) {
+        return `start: ${mapState(t.replace(/^start\s*:/i, '').trim())}`;
+      }
+      if (/^accept\s*:/i.test(t)) {
+        const mapped = t.replace(/^accept\s*:/i, '').split(',').map(s => mapState(s.trim())).filter(Boolean);
+        return `accept: ${Array.from(new Set(mapped)).join(', ')}`;
+      }
+      return l;
     });
 
   const tupleLines = tupleText

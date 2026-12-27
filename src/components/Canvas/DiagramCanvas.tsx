@@ -5,6 +5,7 @@ import dagre from 'cytoscape-dagre';
 import { GraphPayload } from '../../types';
 import { getCytoscapeStylesheet } from './cytoscapeStyles';
 import { exportCytoscapeToSvg } from '../../utils/exportSvg';
+import { applyPostLayoutCleanup } from '../../utils/layoutCleanup';
 import { buildMacroSubDiagram, extractCustomMacroDefinitions } from '../../features/tm/macros';
 import { parseTM } from '../../features/tm/parser';
 import CanvasControls from './CanvasControls';
@@ -207,24 +208,27 @@ export default function DiagramCanvas({
 
   const runAutoLayout = () => {
     if (!cyRef.current) return;
+    const cy = cyRef.current;
     const isTree = modelType === 'cfg';
     const isTM = modelType === 'tm';
 
-    const layout = cyRef.current.layout({
+    const layout = cy.layout({
       name: 'dagre',
       // @ts-ignore
       rankDir: isTree ? 'TB' : 'LR',
       ranker: isTM ? 'network-simplex' : undefined,
       acyclicer: isTM ? 'greedy' : undefined,
-      nodeSep: isTree ? 40 : isTM ? 85 : 60,
-      rankSep: isTree ? 60 : isTM ? 105 : 80,
-      edgeSep: isTM ? 45 : 25,
-      animate: true,
-      animationDuration: 350,
+      nodeSep: isTree ? 48 : isTM ? 88 : 68,
+      rankSep: isTree ? 65 : isTM ? 110 : 88,
+      edgeSep: isTM ? 48 : 30,
+      animate: false,
       padding: 50,
     } as any);
 
     layout.run();
+    applyPostLayoutCleanup(cy, modelType);
+    cy.fit(undefined, 40);
+    setZoomLevel(Math.round(cy.zoom() * 100));
   };
 
   const handleZoomIn = () => {
