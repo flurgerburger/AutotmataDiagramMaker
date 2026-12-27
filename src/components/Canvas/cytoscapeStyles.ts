@@ -280,16 +280,11 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
       },
     },
 
-    // Edges (orthogonal rounded-corner taxi routing + horizontal pill badges)
+    // Edges: Direct straight-line connectors with solid midpoint pill badges
     {
       selector: 'edge',
       style: {
-        'curve-style': 'taxi',
-        'taxi-direction': 'auto',
-        'taxi-turn': '50%',
-        'taxi-radius': 12,
-        'loop-direction': '-45deg',
-        'loop-sweep': '-90deg',
+        'curve-style': 'straight',
         'target-arrow-shape': 'triangle',
         'target-arrow-color': edgeColor,
         'line-color': edgeColor,
@@ -300,66 +295,34 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
         'font-size': '11px',
         'font-weight': 600,
         'text-background-color': edgeTextBg,
-        'text-background-opacity': 0.96,
+        'text-background-opacity': 1,
         'text-background-padding': '4px',
         'text-background-shape': 'roundrectangle',
         'text-border-color': edgeColor,
         'text-border-width': 1,
-        'text-border-opacity': 0.55,
-        'text-margin-y': -8,
+        'text-border-opacity': 0.6,
         'color': textColor,
         'text-rotation': 'none',
       },
     },
 
-    // Compact self-loops fixed on top side (~16-18px radius) so they never create giant loops
+    // Small perpendicular curve offset only when a reverse B -> A edge exists
+    {
+      selector: 'edge.bidirectional-edge',
+      style: {
+        'curve-style': 'bezier',
+        'control-point-step-size': 28,
+      },
+    },
+
+    // Compact fixed top arc for self-loops
     {
       selector: 'edge.self-loop-edge',
       style: {
         'curve-style': 'bezier',
-        'loop-direction': '-20deg',
-        'loop-sweep': '-42deg',
-        'control-point-step-size': 18,
-        'text-margin-y': -8,
-      },
-    },
-
-    // Channel-routed orthogonal Manhattan segments with rounded corners (r = 6px)
-    {
-      selector: 'edge.segmented-edge',
-      style: {
-        'curve-style': 'segments',
-        'edge-distances': 'node-position',
-        'segment-weights': 'data(segmentWeights)',
-        'segment-distances': 'data(segmentDistances)',
-        'segment-radii': ((ele: any) => (ele.data('segmentWeights') || []).map(() => 6)) as any,
-        'text-margin-y': ((ele: any) => ele.data('badgeMarginY') ?? -9) as any,
-      },
-    },
-
-    // Return / feedback edges routed through outer perimeter bus tracks
-    {
-      selector: 'edge.return-edge',
-      style: {
-        'line-color': '#f59e0b',
-        'target-arrow-color': '#f59e0b',
-        'text-border-color': '#f59e0b',
-        'text-margin-y': ((ele: any) => ele.data('badgeMarginY') ?? -10) as any,
-      },
-    },
-
-    // Reject bus edges routed along dedicated bottom/outer sink rail
-    {
-      selector: 'edge.reject-bus-edge',
-      style: {
-        'line-color': '#e11d48',
-        'target-arrow-color': '#e11d48',
-        'color': '#fda4af',
-        'text-border-color': '#e11d48',
-        'text-border-width': 1.5,
-        'text-border-opacity': 0.9,
-        'text-background-padding': '4px',
-        'text-margin-y': ((ele: any) => ele.data('badgeMarginY') ?? -10) as any,
+        'loop-direction': '0deg',
+        'loop-sweep': '-45deg',
+        'control-point-step-size': 22,
       },
     },
 
@@ -410,7 +373,6 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
       style: {
         'line-color': '#f59e0b',
         'target-arrow-color': '#f59e0b',
-        'text-margin-y': ((ele: any) => ele.data('badgeMarginY') ?? -9) as any,
       },
     },
 

@@ -229,13 +229,11 @@ export default function DiagramCanvas({
       name: 'dagre',
       // @ts-ignore
       rankDir: isTree ? 'TB' : 'LR',
-      ranker: isTM ? 'network-simplex' : undefined,
-      acyclicer: isTM ? 'greedy' : undefined,
-      nodeSep: isTree ? 40 : isTM ? 42 : 48,
-      rankSep: isTree ? 56 : isTM ? 64 : 64,
-      edgeSep: isTM ? 18 : 16,
+      nodeSep: isTree ? 40 : isTM ? 55 : 50,
+      rankSep: isTree ? 56 : isTM ? 80 : 68,
+      edgeSep: isTM ? 24 : 20,
       animate: false,
-      padding: 24,
+      padding: 32,
     } as any);
 
     layout.run();
