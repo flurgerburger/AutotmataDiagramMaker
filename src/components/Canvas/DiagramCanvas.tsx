@@ -34,7 +34,7 @@ export default function DiagramCanvas({
   const cyRef = useRef<cytoscape.Core | null>(null);
   const [isTransparent, setIsTransparent] = useState(false);
   const [zoomLevel, setZoomLevel] = useState<number>(100);
-  const [showMacroDefs, setShowMacroDefs] = useState<boolean>(true);
+  const [showMacroDefs, setShowMacroDefs] = useState<boolean>(false);
   const [inspectedMacro, setInspectedMacro] = useState<string | null>(null);
   const macroCyRef = useRef<HTMLDivElement>(null);
   const macroCyInstance = useRef<cytoscape.Core | null>(null);
@@ -321,16 +321,16 @@ export default function DiagramCanvas({
         className="w-full flex-1 cytoscape-canvas cursor-grab active:cursor-grabbing"
       />
 
-      {/* Custom Shorthand Macro Definitions Legend (TM only, skips R_#, L_#, E) */}
+      {/* Docked Custom Shorthand Macro Definitions Pill/Popover (top-left under toolbar so lower lanes stay clear) */}
       {modelType === 'tm' && customMacroDefs.length > 0 && (
-        <div className="absolute bottom-8 left-3 z-10 max-w-[280px] sm:max-w-xs">
-          <div className="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl shadow-lg overflow-hidden">
+        <div className="absolute top-14 left-3 z-20 max-w-[280px] sm:max-w-xs">
+          <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-xl shadow-lg overflow-hidden">
             <button
               onClick={() => setShowMacroDefs(v => !v)}
-              className="w-full flex items-center justify-between px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300 bg-slate-800/80 hover:bg-slate-800 transition"
+              className="w-full flex items-center justify-between gap-2 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300 bg-slate-800/85 hover:bg-slate-800 transition"
             >
-              <span>Macro Definitions ({customMacroDefs.length})</span>
-              <span className="text-slate-400 font-mono">{showMacroDefs ? '−' : '+'}</span>
+              <span>Macros ({customMacroDefs.length})</span>
+              <span className="text-slate-400 font-mono">{showMacroDefs ? '▲' : '▼'}</span>
             </button>
             {showMacroDefs && (
               <div className="px-2.5 py-2 space-y-1 max-h-40 overflow-y-auto text-[11px]">

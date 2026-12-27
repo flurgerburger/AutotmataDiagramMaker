@@ -312,37 +312,54 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
       },
     },
 
-    // Compact self-loops so they never collide with adjacent nodes
+    // Compact self-loops fixed on top side so they never collide with adjacent nodes
     {
       selector: 'edge.self-loop-edge',
       style: {
         'curve-style': 'bezier',
-        'loop-direction': '-30deg',
-        'loop-sweep': '-55deg',
-        'control-point-step-size': 36,
+        'loop-direction': '-25deg',
+        'loop-sweep': '-50deg',
+        'control-point-step-size': 38,
         'text-margin-y': -10,
       },
     },
 
-    // Return / feedback edges routed cleanly above the main row
+    // Channel-routed orthogonal Manhattan segments with rounded corners (r = 8px)
+    {
+      selector: 'edge.segmented-edge',
+      style: {
+        'curve-style': 'segments',
+        'edge-distances': 'node-position',
+        'segment-weights': 'data(segmentWeights)',
+        'segment-distances': 'data(segmentDistances)',
+        'segment-radii': ((ele: any) => (ele.data('segmentWeights') || []).map(() => 8)) as any,
+        'text-margin-y': ((ele: any) => ele.data('badgeMarginY') ?? -10) as any,
+      },
+    },
+
+    // Return / feedback edges routed through outer perimeter bus tracks
     {
       selector: 'edge.return-edge',
       style: {
-        'curve-style': 'unbundled-bezier',
-        'control-point-distances': [-75],
-        'control-point-weights': [0.5],
-        'text-margin-y': -10,
+        'line-color': '#f59e0b',
+        'target-arrow-color': '#f59e0b',
+        'text-border-color': '#f59e0b',
+        'text-margin-y': ((ele: any) => ele.data('badgeMarginY') ?? -10) as any,
       },
     },
 
-    // Obstructed edges routed orthogonally around intermediate nodes
+    // Reject bus edges routed along dedicated bottom/outer sink rail
     {
-      selector: 'edge.obstructed-edge',
+      selector: 'edge.reject-bus-edge',
       style: {
-        'curve-style': 'taxi',
-        'taxi-direction': 'downward',
-        'taxi-turn': '45%',
-        'taxi-radius': 14,
+        'line-color': '#e11d48',
+        'target-arrow-color': '#e11d48',
+        'color': '#fda4af',
+        'text-border-color': '#e11d48',
+        'text-border-width': 1.5,
+        'text-border-opacity': 0.9,
+        'text-background-padding': '4px',
+        'text-margin-y': ((ele: any) => ele.data('badgeMarginY') ?? -10) as any,
       },
     },
 
@@ -367,7 +384,6 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
     {
       selector: 'edge[edgeKind = "accept"]',
       style: {
-        'curve-style': 'straight',
         'line-color': '#10b981',
         'target-arrow-color': '#10b981',
         'color': '#6ee7b7',
@@ -380,11 +396,10 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
     {
       selector: 'edge[edgeKind = "reject"]',
       style: {
-        'curve-style': 'straight',
-        'line-color': '#f43f5e',
-        'target-arrow-color': '#f43f5e',
+        'line-color': '#e11d48',
+        'target-arrow-color': '#e11d48',
         'color': '#fda4af',
-        'text-border-color': '#f43f5e',
+        'text-border-color': '#e11d48',
         'text-border-width': 1.5,
         'text-border-opacity': 0.9,
         'text-background-padding': '5px',
@@ -395,10 +410,7 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
       style: {
         'line-color': '#f59e0b',
         'target-arrow-color': '#f59e0b',
-        'curve-style': 'unbundled-bezier',
-        'control-point-distances': [-75],
-        'control-point-weights': [0.5],
-        'text-margin-y': -10,
+        'text-margin-y': ((ele: any) => ele.data('badgeMarginY') ?? -10) as any,
       },
     },
 
