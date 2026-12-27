@@ -156,6 +156,20 @@ export default function DiagramCanvas({
     }
   }, [isDark]);
 
+  const fitReadableView = (cy: cytoscape.Core) => {
+    const targetNodes = cy.nodes().filter(n => n.id() !== '__start_indicator__');
+    if (targetNodes.length > 0) {
+      cy.fit(targetNodes, 28);
+      if (cy.zoom() < 0.62) {
+        cy.zoom(0.62);
+        cy.center(targetNodes);
+      }
+    } else {
+      cy.fit(undefined, 28);
+    }
+    setZoomLevel(Math.round(cy.zoom() * 100));
+  };
+
   // Resize & fit Cytoscape when container visibility/dimensions change (e.g. mobile tab switch, Hide Sim toggle, or rotation)
   useEffect(() => {
     const el = containerRef.current;
@@ -169,8 +183,7 @@ export default function DiagramCanvas({
       if (w > 0 && h > 0) {
         cyRef.current.resize();
         if (prevW === 0 || prevH === 0 || Math.abs(w - prevW) > 12 || Math.abs(h - prevH) > 12) {
-          cyRef.current.fit(undefined, 32);
-          setZoomLevel(Math.round(cyRef.current.zoom() * 100));
+          fitReadableView(cyRef.current);
         }
       }
       prevW = w;
@@ -218,17 +231,16 @@ export default function DiagramCanvas({
       rankDir: isTree ? 'TB' : 'LR',
       ranker: isTM ? 'network-simplex' : undefined,
       acyclicer: isTM ? 'greedy' : undefined,
-      nodeSep: isTree ? 48 : isTM ? 88 : 68,
-      rankSep: isTree ? 65 : isTM ? 110 : 88,
-      edgeSep: isTM ? 48 : 30,
+      nodeSep: isTree ? 40 : isTM ? 42 : 48,
+      rankSep: isTree ? 56 : isTM ? 64 : 64,
+      edgeSep: isTM ? 18 : 16,
       animate: false,
-      padding: 50,
+      padding: 24,
     } as any);
 
     layout.run();
     applyPostLayoutCleanup(cy, modelType);
-    cy.fit(undefined, 40);
-    setZoomLevel(Math.round(cy.zoom() * 100));
+    fitReadableView(cy);
   };
 
   const handleZoomIn = () => {
@@ -253,8 +265,7 @@ export default function DiagramCanvas({
 
   const handleFit = () => {
     if (cyRef.current) {
-      cyRef.current.fit(undefined, 50);
-      setZoomLevel(Math.round(cyRef.current.zoom() * 100));
+      fitReadableView(cyRef.current);
     }
   };
 

@@ -12,10 +12,11 @@ interface Point {
   y: number;
 }
 
-const LANE_PITCH = 16;
-const NODE_CLEARANCE_PAD = 12;
+const LANE_PITCH = 9;
+const MAX_BUS_DEPTH = 48;
+const NODE_CLEARANCE_PAD = 10;
 
-/** Check if orthogonal/straight segment (p1 -> p2) intersects rect inflated by pad */
+/** Check if segment (p1 -> p2) intersects rect inflated by pad */
 function segmentIntersectsRect(p1: Point, p2: Point, rect: Rect, pad = NODE_CLEARANCE_PAD): boolean {
   const rx1 = rect.x1 - pad;
   const ry1 = rect.y1 - pad;
@@ -29,7 +30,7 @@ function segmentIntersectsRect(p1: Point, p2: Point, rect: Rect, pad = NODE_CLEA
 
   if (maxX < rx1 || minX > rx2 || maxY < ry1 || minY > ry2) return false;
 
-  const steps = 14;
+  const steps = 12;
   for (let i = 1; i < steps; i++) {
     const t = i / steps;
     const x = p1.x + (p2.x - p1.x) * t;
@@ -79,7 +80,6 @@ function waypointsToCytoscapeSegments(
     const vx = pt.x - srcPos.x;
     const vy = pt.y - srcPos.y;
     const w = (vx * dx + vy * dy) / lenSq;
-    // Perpendicular distance using Cytoscape's right-hand normal
     const d = (vx * (-dy) + vy * dx) / len;
     weights.push(Number(w.toFixed(4)));
     distances.push(Number(d.toFixed(2)));
@@ -88,7 +88,7 @@ function waypointsToCytoscapeSegments(
   return { weights, distances };
 }
 
-/** Classify TM node into logical sub-cluster for clean lane/cluster grouping */
+/** Classify TM node into logical sub-cluster for compact lane/cluster grouping */
 function getClusterOrder(node: cytoscape.NodeSingular): number {
   const id = node.id().toLowerCase();
   const kind = String(node.data('kind') || '');
@@ -102,8 +102,8 @@ function getClusterOrder(node: cytoscape.NodeSingular): number {
 }
 
 /**
- * Channel-Routed Orthogonal Layout & Verification Pass.
- * Applied to all built-in and generated presets across DFA, NFA, PDA, TM, CFG, and RG.
+ * Compact Channel-Routed Orthogonal Layout & Verification Pass.
+ * Targets ~65-85% readable zoom with clamped perimeter bus tracks and zero node-box overlaps.
  */
 export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): void {
   const nodes = cy.nodes().filter(n => n.id() !== '__start_indicator__') as cytoscape.NodeCollection;
@@ -111,15 +111,14 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
 
   const isTM = modelType === 'tm';
 
-  // ── 1. Cluster & Sink-Rail Placement + Barycenter Crossing Reduction ──────
+  // ── 1. Compact Cluster & Sink-Rail Placement + Barycenter Sweeps ─────────
   if (isTM) {
     const mainNodes = nodes.filter((n: cytoscape.NodeSingular) => {
       const k = n.data('kind');
       return k !== 'macro_reject' && k !== 'ENR' && k !== 'macro_accept' && k !== 'EYR';
     }) as cytoscape.NodeCollection;
 
-    // Group main nodes into X-ranks (columns) and run 3 barycenter sweeps to reduce crossings
-    const colThreshold = 75;
+    const colThreshold = 55;
     const sortedByX = mainNodes.toArray().sort((a, b) => a.position('x') - b.position('x'));
     const columns: cytoscape.NodeSingular[][] = [];
     for (const n of sortedByX) {
@@ -132,9 +131,10 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
       }
     }
 
-    // Align X per column with generous rankSep (>= 135px) and sort within columns by cluster + barycenter
+    // Compact rank separation (56-72px gap between boxes)
     const baseX = columns[0]?.[0]?.position('x') ?? 0;
-    const rankStep = 145;
+    const rankStep = 108;
+    const rowStep = 66;
     columns.forEach((col, cIdx) => {
       const colX = baseX + cIdx * rankStep;
       col.forEach(n => n.position('x', colX));
@@ -154,12 +154,11 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
           return avgA - avgB;
         });
 
-        const startY = -((col.length - 1) * 105) / 2;
-        col.forEach((n, rIdx) => n.position('y', startY + rIdx * 105));
+        const startY = -((col.length - 1) * rowStep) / 2;
+        col.forEach((n, rIdx) => n.position('y', startY + rIdx * rowStep));
       }
     }
 
-    // Compute main bounding box for outer sink rails
     let maxMainY = -Infinity;
     let minMainY = Infinity;
     let maxMainX = -Infinity;
@@ -172,14 +171,14 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
       if (bb.x1 < minMainX) minMainX = bb.x1;
     });
 
-    // Dedicated Bottom Sink Rail for Reject Terminals (separated by a full routing channel)
+    // Compact Bottom Reject Sink (just below main cluster, balanced aspect ratio)
     const rejectSinks = nodes.filter((n: cytoscape.NodeSingular) => {
       const k = n.data('kind');
       return (k === 'macro_reject' || k === 'ENR') && n.outgoers('edge').length === 0;
     }) as cytoscape.NodeCollection;
 
     if (rejectSinks.length > 0) {
-      const rejectLaneY = maxMainY + 145;
+      const rejectLaneY = maxMainY + 74;
       rejectSinks.forEach((sink: cytoscape.NodeSingular, idx: number) => {
         const incomers = sink.incomers('node');
         let targetX = (minMainX + maxMainX) / 2;
@@ -188,11 +187,11 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
           incomers.forEach(inc => { sumX += inc.position('x'); });
           targetX = sumX / incomers.length;
         }
-        sink.position({ x: targetX + idx * 140, y: rejectLaneY });
+        sink.position({ x: targetX + idx * 110, y: rejectLaneY });
       });
     }
 
-    // Dedicated Far-Right Sink Rail for Accept Terminals
+    // Compact Right Accept Sink (narrow 45-60px inter-cluster channel)
     const acceptSinks = nodes.filter((n: cytoscape.NodeSingular) => {
       const k = n.data('kind');
       return (k === 'macro_accept' || k === 'EYR') && n.outgoers('edge').length === 0;
@@ -202,16 +201,16 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
       const midMainY = (minMainY + maxMainY) / 2;
       acceptSinks.forEach((sink: cytoscape.NodeSingular, idx: number) => {
         sink.position({
-          x: maxMainX + 165,
-          y: midMainY + idx * 105,
+          x: maxMainX + 95,
+          y: midMainY + idx * 68,
         });
       });
     }
   }
 
-  // ── 2. Enforce Node Clearance (nodeSep >= 90px for TM) ────────────────────
-  const minGapX = isTM ? 92 : 52;
-  const minGapY = isTM ? 74 : 46;
+  // ── 2. Compact Node Clearance (nodeSep 36-48px) ──────────────────────────
+  const minGapX = isTM ? 44 : 38;
+  const minGapY = isTM ? 38 : 34;
   const nodeArr = nodes.toArray() as cytoscape.NodeSingular[];
 
   for (let iter = 0; iter < 8; iter++) {
@@ -230,12 +229,12 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
           moved = true;
           if (overlapX < overlapY) {
             const sign = a.position('x') <= b.position('x') ? -1 : 1;
-            const shift = overlapX / 2 + 2;
+            const shift = overlapX / 2 + 1;
             a.position('x', a.position('x') + sign * shift);
             b.position('x', b.position('x') - sign * shift);
           } else {
             const sign = a.position('y') <= b.position('y') ? -1 : 1;
-            const shift = overlapY / 2 + 2;
+            const shift = overlapY / 2 + 1;
             a.position('y', a.position('y') + sign * shift);
             b.position('y', b.position('y') - sign * shift);
           }
@@ -245,18 +244,18 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
     if (!moved) break;
   }
 
-  // Position start indicator cleanly to the left of start node
+  // Position start indicator tightly to the left of start node
   const startEdge = cy.getElementById('edge__start_arrow');
   if (startEdge.length > 0) {
     const startTarget = startEdge.target();
     const startInd = cy.getElementById('__start_indicator__');
     if (startInd.length > 0 && startTarget.length > 0) {
       const bb = startTarget.boundingBox({ includeLabels: false });
-      startInd.position({ x: bb.x1 - 54, y: startTarget.position('y') });
+      startInd.position({ x: bb.x1 - 38, y: startTarget.position('y') });
     }
   }
 
-  // ── 3. Build Node Rects & Outer Perimeter Bus Bounds ──────────────────────
+  // ── 3. Build Node Rects & Clamped Perimeter Bounds ───────────────────────
   const nodeRects = new Map<string, Rect>();
   let globalMinX = Infinity;
   let globalMaxX = -Infinity;
@@ -272,7 +271,7 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
     if (bb.y2 > globalMaxY) globalMaxY = bb.y2;
   });
 
-  // ── 4. Anchor Spreading (Port Distribution) ───────────────────────────────
+  // ── 4. Anchor Spreading ──────────────────────────────────────────────────
   const outBySource = new Map<string, cytoscape.EdgeSingular[]>();
   const inByTarget = new Map<string, cytoscape.EdgeSingular[]>();
 
@@ -290,7 +289,7 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
   outBySource.forEach((edges, srcId) => {
     const rect = nodeRects.get(srcId);
     if (!rect || edges.length <= 1) return;
-    const halfH = Math.max(10, (rect.y2 - rect.y1) * 0.34);
+    const halfH = Math.max(8, (rect.y2 - rect.y1) * 0.32);
     edges.sort((a, b) => a.target().position('y') - b.target().position('y'));
     edges.forEach((e, idx) => {
       const offsetY = -halfH + (2 * halfH * idx) / (edges.length - 1);
@@ -301,7 +300,7 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
   inByTarget.forEach((edges, tgtId) => {
     const rect = nodeRects.get(tgtId);
     if (!rect || edges.length <= 1) return;
-    const halfH = Math.max(10, (rect.y2 - rect.y1) * 0.34);
+    const halfH = Math.max(8, (rect.y2 - rect.y1) * 0.32);
     edges.sort((a, b) => a.source().position('y') - b.source().position('y'));
     edges.forEach((e, idx) => {
       const offsetY = -halfH + (2 * halfH * idx) / (edges.length - 1);
@@ -309,7 +308,7 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
     });
   });
 
-  // ── 5. Channel-Routed Orthogonal Pathing + Reject Bus + Verification ──────
+  // ── 5. Compact Channel-Routed Orthogonal Pathing (Clamped Bus Depth) ─────
   cy.edges().removeClass('self-loop-edge return-edge routed-edge reject-bus-edge segmented-edge');
 
   let topTrackIdx = 0;
@@ -317,6 +316,9 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
   let rejectBusIdx = 0;
   const channelTrackCount = new Map<number, number>();
   const badgeBoxes: Rect[] = [];
+
+  const clampedTopY = (idx: number) => globalMinY - Math.min(MAX_BUS_DEPTH, 20 + (idx % 4) * LANE_PITCH);
+  const clampedBottomY = (idx: number) => globalMaxY + Math.min(MAX_BUS_DEPTH, 20 + (idx % 4) * LANE_PITCH);
 
   cy.edges().forEach(edge => {
     if (edge.id() === 'edge__start_arrow') return;
@@ -332,40 +334,38 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
     const tgtPos = { x: tgt.position('x'), y: tgt.position('y') + (Number(edge.data('tgtAnchorY')) || 0) };
     const edgeKind = edge.data('edgeKind') || 'normal';
     const isReject = edgeKind === 'reject' || tgt.data('kind') === 'macro_reject' || tgt.data('kind') === 'ENR';
-    const isBackward = srcPos.x > tgtPos.x + 20 || edgeKind === 'loop';
+    const isBackward = srcPos.x > tgtPos.x + 18 || edgeKind === 'loop';
 
     let waypoints: Point[] = [];
 
     if (isReject) {
-      // Route reject edges via dedicated horizontal reject bus above the reject sink
+      // Local compact reject bus right above the reject sink (no canvas-wide perimeter detour)
       const sinkRect = nodeRects.get(tgt.id());
-      const busY = (sinkRect ? sinkRect.y1 - 36 : globalMaxY - 40) - (rejectBusIdx % 5) * LANE_PITCH;
+      const busY = (sinkRect ? sinkRect.y1 - 22 : globalMaxY - 24) - (rejectBusIdx % 3) * LANE_PITCH;
       rejectBusIdx++;
-      const dropX = srcPos.x;
-      const enterX = tgtPos.x;
       waypoints = [
-        { x: dropX, y: busY },
-        { x: enterX, y: busY },
+        { x: srcPos.x, y: busY },
+        { x: tgtPos.x, y: busY },
       ];
 
-      // Fallback check: if vertical drop hits any intermediate node, route around outer-right or outer-left track
+      // If vertical drop hits an intermediate node, step sideways into nearest local inter-column channel
       if (pathHitsAnyNode([srcPos, ...waypoints, tgtPos], src.id(), tgt.id(), nodeRects)) {
-        const outerX = srcPos.x > (globalMinX + globalMaxX) / 2
-          ? globalMaxX + 38 + (rejectBusIdx % 4) * LANE_PITCH
-          : globalMinX - 38 - (rejectBusIdx % 4) * LANE_PITCH;
+        const srcRect = nodeRects.get(src.id());
+        const localChanX = srcPos.x <= tgtPos.x
+          ? (srcRect ? srcRect.x2 + 16 : srcPos.x + 28)
+          : (srcRect ? srcRect.x1 - 16 : srcPos.x - 28);
         waypoints = [
-          { x: outerX, y: srcPos.y },
-          { x: outerX, y: busY },
-          { x: enterX, y: busY },
+          { x: localChanX, y: srcPos.y },
+          { x: localChanX, y: busY },
+          { x: tgtPos.x, y: busY },
         ];
       }
       edge.addClass('reject-bus-edge');
     } else if (isBackward) {
-      // Route feedback / loop edges strictly through top outer perimeter lane
-      const trackY = globalMinY - 44 - topTrackIdx * LANE_PITCH;
-      topTrackIdx++;
-      const exitX = srcPos.x + 28;
-      const enterX = tgtPos.x - 28;
+      // Shared compact top trunk rail (clamped <= 48px above cluster)
+      const trackY = clampedTopY(topTrackIdx++);
+      const exitX = srcPos.x + 18;
+      const enterX = tgtPos.x - 18;
       waypoints = [
         { x: exitX, y: srcPos.y },
         { x: exitX, y: trackY },
@@ -374,11 +374,10 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
       ];
       edge.addClass('return-edge');
     } else {
-      // Forward / vertical edge: assign unique inter-column channel track
-      const rawMidX = Math.round(((srcPos.x + tgtPos.x) / 2) / 20) * 20;
+      const rawMidX = Math.round(((srcPos.x + tgtPos.x) / 2) / 16) * 16;
       const trackNum = channelTrackCount.get(rawMidX) || 0;
       channelTrackCount.set(rawMidX, trackNum + 1);
-      const trackOffset = (trackNum % 2 === 0 ? 1 : -1) * Math.ceil(trackNum / 2) * LANE_PITCH;
+      const trackOffset = (trackNum % 2 === 0 ? 1 : -1) * Math.min(2, Math.ceil(trackNum / 2)) * LANE_PITCH;
       const chanX = (srcPos.x + tgtPos.x) / 2 + trackOffset;
 
       if (Math.abs(srcPos.y - tgtPos.y) < 4) {
@@ -390,14 +389,11 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
         ];
       }
 
-      // Mandatory node-clearance check (inflated by 12px): push to outer perimeter if obstructed
       if (pathHitsAnyNode([srcPos, ...waypoints, tgtPos], src.id(), tgt.id(), nodeRects)) {
         const useTop = srcPos.y <= (globalMinY + globalMaxY) / 2;
-        const perimY = useTop
-          ? globalMinY - 44 - topTrackIdx++ * LANE_PITCH
-          : globalMaxY + 44 + bottomTrackIdx++ * LANE_PITCH;
-        const stubOutX = (nodeRects.get(src.id())?.x2 ?? srcPos.x) + 22;
-        const stubInX = (nodeRects.get(tgt.id())?.x1 ?? tgtPos.x) - 22;
+        const perimY = useTop ? clampedTopY(topTrackIdx++) : clampedBottomY(bottomTrackIdx++);
+        const stubOutX = (nodeRects.get(src.id())?.x2 ?? srcPos.x) + 16;
+        const stubInX = (nodeRects.get(tgt.id())?.x1 ?? tgtPos.x) - 16;
         waypoints = [
           { x: stubOutX, y: srcPos.y },
           { x: stubOutX, y: perimY },
@@ -419,7 +415,7 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
 
     // ── 6. Transition Badge Overlap Avoidance ───────────────────────────────
     const label = String(edge.data('label') || '');
-    let marginY = -10;
+    let marginY = -9;
     if (label) {
       const allPts = [srcPos, ...waypoints, tgtPos];
       let bestMid: Point = { x: (srcPos.x + tgtPos.x) / 2, y: (srcPos.y + tgtPos.y) / 2 };
@@ -436,8 +432,8 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
         }
       }
 
-      const halfW = Math.max(16, label.length * 4 + 8);
-      const halfH = 11;
+      const halfW = Math.max(14, label.length * 3.8 + 6);
+      const halfH = 10;
       for (let attempt = 0; attempt < 4; attempt++) {
         const candRect: Rect = {
           x1: bestMid.x - halfW,
@@ -452,7 +448,7 @@ export function applyPostLayoutCleanup(cy: cytoscape.Core, modelType: string): v
           badgeBoxes.push(candRect);
           break;
         }
-        marginY = attempt % 2 === 0 ? Math.abs(marginY) + 12 : -(Math.abs(marginY) + 14);
+        marginY = attempt % 2 === 0 ? Math.abs(marginY) + 11 : -(Math.abs(marginY) + 12);
       }
     }
     edge.data('badgeMarginY', marginY);

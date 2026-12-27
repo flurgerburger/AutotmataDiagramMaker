@@ -312,19 +312,19 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
       },
     },
 
-    // Compact self-loops fixed on top side so they never collide with adjacent nodes
+    // Compact self-loops fixed on top side (~16-18px radius) so they never create giant loops
     {
       selector: 'edge.self-loop-edge',
       style: {
         'curve-style': 'bezier',
-        'loop-direction': '-25deg',
-        'loop-sweep': '-50deg',
-        'control-point-step-size': 38,
-        'text-margin-y': -10,
+        'loop-direction': '-20deg',
+        'loop-sweep': '-42deg',
+        'control-point-step-size': 18,
+        'text-margin-y': -8,
       },
     },
 
-    // Channel-routed orthogonal Manhattan segments with rounded corners (r = 8px)
+    // Channel-routed orthogonal Manhattan segments with rounded corners (r = 6px)
     {
       selector: 'edge.segmented-edge',
       style: {
@@ -332,8 +332,8 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
         'edge-distances': 'node-position',
         'segment-weights': 'data(segmentWeights)',
         'segment-distances': 'data(segmentDistances)',
-        'segment-radii': ((ele: any) => (ele.data('segmentWeights') || []).map(() => 8)) as any,
-        'text-margin-y': ((ele: any) => ele.data('badgeMarginY') ?? -10) as any,
+        'segment-radii': ((ele: any) => (ele.data('segmentWeights') || []).map(() => 6)) as any,
+        'text-margin-y': ((ele: any) => ele.data('badgeMarginY') ?? -9) as any,
       },
     },
 
@@ -410,7 +410,7 @@ export function getCytoscapeStylesheet(isDark: boolean): cytoscape.StylesheetSty
       style: {
         'line-color': '#f59e0b',
         'target-arrow-color': '#f59e0b',
-        'text-margin-y': ((ele: any) => ele.data('badgeMarginY') ?? -10) as any,
+        'text-margin-y': ((ele: any) => ele.data('badgeMarginY') ?? -9) as any,
       },
     },
 
